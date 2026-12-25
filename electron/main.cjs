@@ -3,8 +3,10 @@ const { app, BrowserWindow, Menu } = require('electron')
 const path = require('path')
 const { createStore } = require('./store.cjs')
 const { registerIpc } = require('./ipc.cjs')
+const { createOcr } = require('./ocr.cjs')
 
 const store = createStore(() => app.getPath('userData'))
+const ocr = createOcr({ app })
 let win = null
 
 app.setName('Qwerty')
@@ -83,4 +85,9 @@ app.on('window-all-closed', () => {
 
 /* ---------------- IPC ---------------- */
 
-registerIpc({ store, getWindow: () => win })
+registerIpc({ store, getWindow: () => win, ocr })
+
+app.on('will-quit', () => {
+  // The OCR worker is a thread with a 15 MB model loaded; close it on the way out.
+  ocr.stop()
+})

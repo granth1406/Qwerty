@@ -10,6 +10,15 @@ contextBridge.exposeInMainWorld('qwerty', {
   exportData: (data) => ipcRenderer.invoke('data:export', data),
   importData: () => ipcRenderer.invoke('data:import'),
   setWindowBg: (color) => ipcRenderer.invoke('win:bg', color),
+  ocr: {
+    pick: () => ipcRenderer.invoke('ocr:pick'),
+    recognize: (bytes) => ipcRenderer.invoke('ocr:recognize', bytes),
+    onProgress: (cb) => {
+      const handler = (_e, payload) => cb(payload)
+      ipcRenderer.on('ocr:progress', handler)
+      return () => ipcRenderer.removeListener('ocr:progress', handler)
+    }
+  },
   win: {
     minimize: () => ipcRenderer.invoke('win:minimize'),
     toggleMax: () => ipcRenderer.invoke('win:maximize'),

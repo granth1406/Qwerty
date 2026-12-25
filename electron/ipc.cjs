@@ -8,9 +8,21 @@ const MAX_BYTES = 8 * 1024 * 1024
 
 // `dialog` is injectable so the end-to-end harness can answer a file picker
 // without a human in front of it. The app itself always passes the real one.
-function registerIpc({ store, getWindow, dialog: dialogOverride }) {
+// `ocr` is optional: the tests that do not scan anything leave it out.
+function registerIpc({ store, getWindow, dialog: dialogOverride, ocr }) {
   const dlg = dialogOverride || dialog
   const parent = () => getWindow() || null
+
+  if (ocr) {
+    ipcMain.handle('ocr:pick', () => ocr.pickImage(dlg, parent()))
+
+    ipcMain.handle('ocr:recognize', async (event, bytes) => {
+      const sender = event && event.sender && !event.sender.isDestroyed() ? event.sender : null
+      return ocr.recognize(bytes, (progress) => {
+        if (sender) sender.send('ocr:progress', progress)
+      })
+    })
+  }
 
   ipcMain.handle('data:load', () => store.load())
 
@@ -91,7 +103,8 @@ function registerIpc({ store, getWindow, dialog: dialogOverride }) {
     dataPath: store.path(),
     platform: process.platform,
     electron: process.versions.electron,
-    notifications: Notification.isSupported()
+    notifications: Notification.isSupported(),
+    ocr: Boolean(ocr && ocr.hasModel())
   }))
 
   ipcMain.handle('win:minimize', () => {

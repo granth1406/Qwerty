@@ -16,6 +16,7 @@ import ThemeGallery from './components/ThemeGallery.jsx'
 import Setup from './components/Setup.jsx'
 import SubjectDrawer from './components/SubjectDrawer.jsx'
 import ImportDialog from './components/ImportDialog.jsx'
+import ScanDialog from './components/ScanDialog.jsx'
 import { appInfo, exportData, hasBridge, importData, loadData, notify, revealData, saveData, win } from './lib/api.mjs'
 import { defaultState, focusTotals, makeTask, nextOccurrence, normalizeState, sortTasks, uid } from './lib/model.mjs'
 import { describeImport, looksLikeData, summarizeState } from './lib/transfer.mjs'
@@ -24,6 +25,7 @@ import { parseQuickAdd } from './lib/parse.mjs'
 import { makeSubject, streakDays, subjectColor } from './lib/subjects.mjs'
 import { DEFAULT_THEME as DEFAULT_THEME_ID, THEMES as THEME_LIST, applyTheme, nextThemeId, themeById } from './lib/themes.mjs'
 import { normalizeResults, skippedProfile, subjectsOf } from './lib/academics.mjs'
+import { mergeScanResults } from './lib/scorecard.mjs'
 
 const HASH_VIEWS = { '#/overview': 'overview', '#/week': 'week', '#/month': 'month', '#/study': 'study', '#/tasks': 'tasks', '#/day': 'day' }
 
@@ -44,6 +46,7 @@ export default function App() {
   const [isMax, setIsMax] = useState(false)
   const [toast, setToast] = useState(null)
   const [pendingImport, setPendingImport] = useState(null)
+  const [scanOpen, setScanOpen] = useState(false)
   const [sel, setSel] = useState(null)
   const [now, setNow] = useState(() => new Date())
 
@@ -244,6 +247,20 @@ export default function App() {
       return
     }
     setPendingImport({ data: res.data, path: res.path })
+  }, [])
+
+  // A scan only ever lands here after the person has looked at every row.
+  const applyScan = useCallback(({ rows, semesters }) => {
+    setState((st) => {
+      if (!st) return st
+      const merged = mergeScanResults(st.results, rows, semesters)
+      return { ...st, results: normalizeResults(merged.results) }
+    })
+    setScanOpen(false)
+    const sems = [...new Set(rows.map((r) => r.sem))].sort((a, b) => a - b)
+    setToast({
+      message: `Saved ${rows.length} subject${rows.length === 1 ? '' : 's'} across ${sems.length} semester${sems.length === 1 ? '' : 's'}`
+    })
   }, [])
 
   const applyImport = useCallback(() => {
@@ -728,6 +745,7 @@ export default function App() {
               projects={state.projects}
               onAddProject={addProject}
               onRemoveProject={removeProject}
+              onScan={() => setScanOpen(true)}
               onAddBlock={(b) => {
                 const task = addTask({
                   title: `${b.subject} study block`,
@@ -864,6 +882,10 @@ export default function App() {
             setToast({ message: 'Setup saved' })
           }}
         />
+      ) : null}
+
+      {scanOpen ? (
+        <ScanDialog defaultSemester={state.profile.semester} onSave={applyScan} onClose={() => setScanOpen(false)} />
       ) : null}
 
       {pendingImport ? (

@@ -4,6 +4,7 @@ import { EmptyState } from './TaskItem.jsx'
 import { focusTotals, sortTasks } from '../lib/model.mjs'
 import { GRADE_SCALE, subjectColor, suggestBlocks, streakDays } from '../lib/subjects.mjs'
 import { SEMESTERS, historyAverage, marksAverage, planInsight, semesterLabel, weaknessFactors } from '../lib/academics.mjs'
+import { coursesBySemester } from '../lib/scorecard.mjs'
 import { dayLabel, diffDays, fmtTime, monthName, todayKey, weekdayLong, fromKey } from '../lib/dates.mjs'
 
 export default function StudyView({
@@ -21,7 +22,8 @@ export default function StudyView({
   onDeleteSubject,
   projects = [],
   onAddProject,
-  onRemoveProject
+  onRemoveProject,
+  onScan
 }) {
   const [newProject, setNewProject] = useState('')
   const today = todayKey(now)
@@ -55,6 +57,17 @@ export default function StudyView({
   const examPast = examDays !== null && examDays < 0 && !examRunning
   const targetLabel = isSchool ? `${Number(state.profile.targetValue).toFixed(0)}%` : Number(state.profile.targetValue).toFixed(2)
 
+  // Subjects read off a scanned scorecard for the semester on screen. They are
+  // past results, not the list of subjects being taken, so they are shown but
+  // never mixed into the study plan.
+  const scannedForSem = useMemo(() => {
+    const found = coursesBySemester(state.results.courses).find(([sem]) => Number(sem) === Number(state.profile.semester))
+    return found ? found[1] : []
+  }, [state.results.courses, state.profile.semester])
+  const scannedCredits = scannedForSem.reduce((a, c) => a + (Number(c.credits) || 0), 0)
+  const shownSubjects = subjects.length ? subjects.length : scannedForSem.length
+  const shownCredits = subjects.length ? creditsTotal : scannedCredits
+
   return (
     <div className="view study-view">
       <header className="page-head">
@@ -62,7 +75,7 @@ export default function StudyView({
           <div className="eyebrow">{isSchool ? `Class ${state.profile.schoolClass} · ${state.profile.board}` : state.profile.degree}</div>
           <h1 className="page-title">{isSchool ? 'This term' : `Semester ${state.profile.semester}`}</h1>
           <p className="lede">
-            {subjects.length} subject{subjects.length === 1 ? '' : 's'} <span className="dot-sep">·</span> {creditsTotal} credits
+            {shownSubjects} subject{shownSubjects === 1 ? '' : 's'} <span className="dot-sep">·</span> {shownCredits} credits
             <span className="dot-sep">·</span> target {targetLabel}
             {req && req.have !== null ? <> <span className="dot-sep">·</span> now at {isSchool ? `${req.have.toFixed(1)}%` : req.have.toFixed(2)}</> : null}
             <span className="dot-sep">·</span> {streak} day streak
@@ -249,14 +262,34 @@ export default function StudyView({
           <div className="card-head">
             <span className="card-title">Subjects</span>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <span className="card-sub">{subjects.length} · {creditsTotal} cr</span>
+              <span className="card-sub">{shownSubjects} · {shownCredits} cr</span>
               <button className="ghost-btn sm" onClick={onAddSubject}>
                 <Icon name="plus" size={12} /> Add
               </button>
             </div>
           </div>
           <div className="subj-table">
-            {subjects.length === 0 ? (
+            {subjects.length === 0 && scannedForSem.length ? (
+              <>
+                <p className="scanned-note">
+                  Read from your scorecard. These are past results for semester {state.profile.semester}, not the
+                  subjects you are taking now, so they do not feed the study plan.
+                </p>
+                {scannedForSem.map((c, i) => (
+                  <div className="subj-row" key={`${c.code || c.name}-${i}`}>
+                    <span className="subj-dot" style={{ background: subjectColor(c.name) }} />
+                    <div className="subj-main">
+                      <div className="subj-name">{c.name}</div>
+                      <div className="subj-meta mono">
+                        {c.code || 'no code'} · {c.credits != null ? `${c.credits} cr` : 'no credits'}
+                      </div>
+                    </div>
+                    <span className="subj-grade mono">{c.grade || '—'}</span>
+                  </div>
+                ))}
+              </>
+            ) : null}
+            {subjects.length === 0 && !scannedForSem.length ? (
               <EmptyState icon="list" title="No subjects yet" body="Add the subjects you are taking. Credits weight the study plan." action={<button className="ghost-btn sm" onClick={onAddSubject}>Add a subject</button>} />
             ) : null}
             {subjects.map((s) => {
@@ -431,8 +464,15 @@ export default function StudyView({
 
         <section className="card">
           <div className="card-head">
-            <span className="card-title">Results on file</span>
-            <span className="card-sub">{isSchool ? 'marks' : 'SGPA'}</span>
+            <div>
+              <span className="card-title">Results on file</span>
+              <span className="card-sub">{isSchool ? 'marks' : 'SGPA, with the subjects behind them'}</span>
+            </div>
+            {onScan ? (
+              <button className="ghost-btn sm" onClick={onScan} title="Read a scorecard photo">
+                <Icon name="grid" size={12} /> Scan a scorecard
+              </button>
+            ) : null}
           </div>
           <div className="stat-rows">
             {isSchool
@@ -442,12 +482,29 @@ export default function StudyView({
                     <span className="mono">{r.marks}/{r.outOf} · {r.pct}%</span>
                   </div>
                 ))
-              : (state.results.semesters || []).map((r) => (
-                  <div key={r.label} className="stat-row">
-                    <span>{r.label}</span>
-                    <span className="mono">{Number(r.sgpa).toFixed(2)}</span>
-                  </div>
-                ))}
+              : (state.results.semesters || []).map((r) => {
+                  const mine = coursesBySemester(state.results.courses).find(([sem]) => Number(sem) === Number(r.sem))
+                  return (
+                    <div key={r.label}>
+                      <div className="stat-row">
+                        <span>{r.label}</span>
+                        <span className="mono">{Number(r.sgpa).toFixed(2)}</span>
+                      </div>
+                      {mine && mine[1].length ? (
+                        <div className="course-list">
+                          {mine[1].map((c, i) => (
+                            <div className="course-row" key={`${c.code || c.name}-${i}`}>
+                              <span className="course-code mono">{c.code || '—'}</span>
+                              <span className="course-name">{c.name}</span>
+                              <span className="course-credit mono">{c.credits != null ? c.credits.toFixed(2) : '—'}</span>
+                              <span className="course-grade mono">{c.grade || '—'}</span>
+                            </div>
+                          ))}
+                        </div>
+                      ) : null}
+                    </div>
+                  )
+                })}
             {!isSchool && history ? (
               <div className="stat-row">
                 <span>Average so far</span>
@@ -476,7 +533,7 @@ export default function StudyView({
           <div className="insight-line dim" style={{ marginTop: 8 }}>
             {isSchool
               ? 'Enter marks per subject in Settings, or import a data file.'
-              : 'Enter SGPAs per semester in Settings, or import a data file. Nothing is assumed.'}
+              : 'Enter SGPAs per semester in Settings, scan a scorecard, or import a data file. Nothing is assumed.'}
           </div>
         </section>
       </div>

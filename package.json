@@ -1,7 +1,7 @@
 {
   "name": "qwerty",
   "productName": "Qwerty",
-  "version": "2.1.2",
+  "version": "2.2.1",
   "private": true,
   "description": "Qwerty - a keyboard-first personal scheduler that lives on your desktop. Local only.",
   "author": "Granth Gupta",
@@ -15,22 +15,24 @@
     "dist:dir": "npm run build && electron-builder --dir",
     "test": "node tests/run.cjs",
     "shoot": "npm run build && electron scripts/shoot.cjs",
-    "e2e": "npm run build && electron scripts/e2e.cjs"
+    "e2e": "npm run build && electron scripts/e2e.cjs",
+    "e2e:scan": "npm run build && electron scripts/e2e-scan.cjs"
   },
   "dependencies": {
     "react": "18.3.1",
-    "react-dom": "18.3.1"
+    "react-dom": "18.3.1",
+    "tesseract.js": "5.1.1"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "4.3.4",
-    "electron": "^45.8.2",
-    "electron-builder": "^26.18.0",
-    "vite": "^5.4.21"
+    "electron": "33.4.11",
+    "electron-builder": "25.1.8",
+    "vite": "5.4.11"
   },
   "build": {
     "appId": "com.granth.qwerty",
     "productName": "Qwerty",
-    "copyright": "Copyright © 2026 Granth Gupta",
+    "copyright": "Copyright \u00a9 2026 Granth Gupta",
     "directories": {
       "output": "release",
       "buildResources": "build"
@@ -68,6 +70,20 @@
     },
     "portable": {
       "artifactName": "Qwerty-Portable-${version}.${ext}"
-    }
+    },
+    "asarUnpack": [
+      "node_modules/tesseract.js/**",
+      "node_modules/tesseract.js-core/**",
+      "electron/tessdata/**"
+    ],
+    "extraResources": [
+      {
+        "from": "electron/tessdata",
+        "to": "tessdata",
+        "filter": [
+          "**/*"
+        ]
+      }
+    ]
   }
 }

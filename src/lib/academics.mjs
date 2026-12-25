@@ -114,7 +114,28 @@ export function normalizeResults(raw) {
         }))
         .slice(0, 30)
     : []
-  return { semesters, subjects }
+  // Subjects read off a scorecard photo. The SGPA maths above only ever uses
+  // `semesters`; these rows are the detail behind those numbers, kept so a
+  // scan can be looked at and corrected rather than trusted blindly.
+  const courses = Array.isArray(r.courses)
+    ? r.courses
+        .map((c) => {
+          if (!c || !c.name) return null
+          const sem = Number(c.sem)
+          const credits = Number(c.credits)
+          const grade = c.grade ? String(c.grade).toUpperCase().slice(0, 3) : null
+          return {
+            code: c.code ? String(c.code).toUpperCase().slice(0, 16) : null,
+            name: String(c.name).slice(0, 80),
+            credits: Number.isFinite(credits) ? Math.max(0, Math.min(30, credits)) : null,
+            grade: grade && ['O', 'A+', 'A', 'B+', 'B', 'C', 'P', 'F', 'AB'].includes(grade) ? grade : null,
+            sem: Number.isFinite(sem) && sem >= 1 && sem <= 12 ? sem : null
+          }
+        })
+        .filter(Boolean)
+        .slice(0, 200)
+    : []
+  return { semesters, subjects, courses }
 }
 
 /* ---------------- curriculum: one subject list per semester ---------------- */

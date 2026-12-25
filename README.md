@@ -33,7 +33,15 @@ First run downloads Electron, about 2-3 minutes. When it finishes, `release\` ho
 
 Drag the portable one anywhere, or pin it to the taskbar. Both are the same app.
 
-## 2. What is new in 2.1.2
+## 2. What is new in 2.2.0
+
+- **Scan a scorecard.** Study -> Results on file -> Scan a scorecard. Pick a photo (or drop one, or paste a screenshot) of a marks card and Qwerty reads it on your machine, shows every subject it found with code, name, credits, grade and semester in editable fields, and writes nothing until you press Save. The rows land in Results, so SGPA and CGPA recompute the same way they always did.
+- The reader is tuned for this layout: Subject Code / Subject Name / Credits / Grade / Study Period, with an SGPA and CGPA line after each semester block. Those footer lines are recognised as footers, never as subjects. Other layouts are read line by line as a best effort, and every row is marked so you check it.
+- Anything it is unsure of is flagged on the row instead of being guessed: a code that does not look like a code, a grade it could not read, missing credits, a semester it could not see. Save stays disabled while a row still has no name or no semester.
+- Each semester shows the SGPA printed on the card next to the SGPA its own rows add up to. When they disagree, a row was probably missed, and it says so.
+- The OCR engine (tesseract.js) and the English model ship inside the app. No photo, no text and no result leaves the machine, and scanning works offline.
+
+## 3. What is new in 2.1.2
 
 - **Window buttons.** The window has no title bar, so the top bar now carries minimise, maximise/restore and close at its right edge. The button turns into restore when the window is maximised. The rest of the top bar drags the window; the buttons and the command bar stay clickable.
 - **Skip setup.** The first-run panel has a "Skip for now" button. It starts Qwerty on college defaults - B.E. CSE, semester 5, CGPA target 9.00 - instead of leaving the app blank, and Settings shows a note saying those are defaults and every one of them is editable there (or run setup again from the same panel).

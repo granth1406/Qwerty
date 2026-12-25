@@ -392,6 +392,8 @@ function contrast(a, b) {
     assert.strictEqual(back.profile.semester, 7)
   })
 
+  await require('./scorecard.cjs')({ t, assert })
+
   console.log('')
   console.log(fail ? `RESULT: ${fail} failed, ${pass} passed` : `RESULT: all ${pass} passed`)
   process.exit(fail ? 1 : 0)

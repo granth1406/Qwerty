@@ -41,7 +41,27 @@ export async function notify(payload) {
 
 export async function appInfo() {
   if (bridge) return bridge.info()
-  return { version: 'dev', dataPath: 'browser localStorage', platform: 'web', notifications: false }
+  return { version: 'dev', dataPath: 'browser localStorage', platform: 'web', notifications: false, ocr: false }
+}
+
+// Scanning a scorecard needs the desktop app: the OCR engine and its model are
+// part of the packaged build, not the browser fallback.
+export const canScan = Boolean(bridge && bridge.ocr)
+
+export async function pickScanImage() {
+  if (!canScan) return { ok: false, error: 'Scanning needs the desktop app' }
+  return bridge.ocr.pick()
+}
+
+// bytes: Uint8Array of a PNG the renderer has already straightened and scaled.
+export async function recognizeImage(bytes) {
+  if (!canScan) return { ok: false, error: 'Scanning needs the desktop app' }
+  return bridge.ocr.recognize(bytes)
+}
+
+export function onScanProgress(cb) {
+  if (!canScan || !bridge.ocr.onProgress) return () => {}
+  return bridge.ocr.onProgress(cb)
 }
 
 export async function revealData() {
