@@ -87,9 +87,12 @@ const base = {
   'rule': '1px',
 
   /* type */
-  'font-sans': "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
-  'font-mono': "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace",
-  'font-display': "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+  // Faces are the machine's own: Segoe on Windows, the system UI elsewhere,
+  // Cascadia or Consolas for figures. Nothing is downloaded at runtime; the
+  // bundled Inter and JetBrains files stay as the last fallback.
+  'font-sans': "'Segoe UI Variable Text', 'Segoe UI Variable', 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, 'Inter', 'Helvetica Neue', Arial, sans-serif",
+  'font-mono': "'Cascadia Mono', 'Cascadia Code', Consolas, ui-monospace, 'SF Mono', Menlo, 'JetBrains Mono', monospace",
+  'font-display': "'Segoe UI Variable Display', 'Segoe UI Variable', 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, 'Inter', 'Helvetica Neue', Arial, sans-serif",
   'display-weight': '600',
   'display-ls': '-0.03em',
   'display-tt': 'none',
@@ -223,7 +226,7 @@ THEMES.push(
     'card-r': '20px',
     'panel-r': '24px',
     'rule': '1px',
-    'font-display': "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+    'font-display': "'Segoe UI Variable Display', 'Segoe UI Variable', 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, 'Inter', 'Helvetica Neue', Arial, sans-serif",
     'display-weight': '600',
     'display-ls': '-0.035em',
     'label-ls': '0.14em',
@@ -440,9 +443,9 @@ THEMES.push(
     'r-sm': '0px',
     'r-lg': '0px',
     'r-pill': '0px',
-    'font-sans': "'JetBrains Mono', ui-monospace, monospace",
-    'font-mono': "'JetBrains Mono', ui-monospace, monospace",
-    'font-display': "'JetBrains Mono', ui-monospace, monospace",
+    'font-sans': "'Cascadia Mono', 'Cascadia Code', Consolas, ui-monospace, 'SF Mono', Menlo, 'JetBrains Mono', monospace",
+    'font-mono': "'Cascadia Mono', 'Cascadia Code', Consolas, ui-monospace, 'SF Mono', Menlo, 'JetBrains Mono', monospace",
+    'font-display': "'Cascadia Mono', 'Cascadia Code', Consolas, ui-monospace, 'SF Mono', Menlo, 'JetBrains Mono', monospace",
     'display-weight': '600',
     'display-ls': '-0.04em',
     'label-tt': 'uppercase',

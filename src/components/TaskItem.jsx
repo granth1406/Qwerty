@@ -100,6 +100,10 @@ export function TaskChip({ task, clock = '12', onToggle, onOpen, now, selected =
       <span className="chip-text">
         {task.time ? <span className="chip-time mono">{fmtTime(task.time, clock)}</span> : null}
         <span className="chip-title">{task.title}</span>
+        <span className="chip-meta">
+          {task.subject || task.category}
+          {task.duration ? ` · ${fmtDuration(task.duration)}` : ''}
+        </span>
       </span>
     </div>
   )

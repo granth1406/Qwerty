@@ -25,14 +25,14 @@
   },
   "devDependencies": {
     "@vitejs/plugin-react": "4.3.4",
-    "electron": "33.4.11",
-    "electron-builder": "25.1.8",
-    "vite": "5.4.11"
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "vite": "^5.4.21"
   },
   "build": {
     "appId": "com.granth.qwerty",
     "productName": "Qwerty",
-    "copyright": "Copyright \u00a9 2026 Granth Gupta",
+    "copyright": "Copyright © 2026 Granth Gupta",
     "directories": {
       "output": "release",
       "buildResources": "build"
