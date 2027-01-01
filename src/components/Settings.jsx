@@ -1,7 +1,6 @@
 import React from 'react'
 import Icon from './Icon.jsx'
 import { DEGREES, EXAM_TYPES, SCHOOL_CLASSES, SEMESTERS } from '../lib/academics.mjs'
-import { themeById } from '../lib/themes.mjs'
 
 export default function Settings({
   state,
@@ -9,7 +8,6 @@ export default function Settings({
   onChange,
   onProfile,
   onTargetExam,
-  onOpenThemes,
   onRunSetup,
   onClose,
   onExport,
@@ -19,7 +17,6 @@ export default function Settings({
   const s = state.settings
   const p = state.profile
   const exam = state.targetExam
-  const theme = themeById(s.theme)
   const isSchool = p.level === 'school'
 
   return (
@@ -44,19 +41,6 @@ export default function Settings({
             </div>
           </div>
         ) : null}
-
-        <div className="popover-group">Appearance</div>
-        <div className="popover-row">
-          <div>
-            <div className="popover-k">{theme.name}</div>
-            <div className="popover-v">{theme.tagline}</div>
-          </div>
-          <button className="ghost-btn sm" onClick={onOpenThemes}>
-            Gallery <kbd>⇧T</kbd>
-          </button>
-        </div>
-
-        <div className="popover-sep" />
 
         <div className="popover-group">Who this is for</div>
         <label className="field">

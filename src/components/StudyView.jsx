@@ -3,10 +3,12 @@ import Icon from './Icon.jsx'
 import { EmptyState } from './TaskItem.jsx'
 import { focusTotals, sortTasks } from '../lib/model.mjs'
 import { GRADE_SCALE, subjectColor, suggestBlocks, streakDays } from '../lib/subjects.mjs'
-import { SEMESTERS, historyAverage, marksAverage, planInsight, semesterLabel, weaknessFactors } from '../lib/academics.mjs'
+import { SEMESTERS, historyAverage, marksAverage, planInsight, weaknessFactors } from '../lib/academics.mjs'
 import { coursesBySemester } from '../lib/scorecard.mjs'
 import { dayLabel, diffDays, fmtTime, monthName, todayKey, weekdayLong, fromKey } from '../lib/dates.mjs'
 
+// Six panels in two rows. The page never scrolls; a panel that runs long
+// scrolls inside itself, and its header stays put.
 export default function StudyView({
   state,
   tasks,
@@ -70,130 +72,107 @@ export default function StudyView({
 
   return (
     <div className="view study-view">
-      <header className="page-head">
-        <div>
-          <div className="eyebrow">{isSchool ? `Class ${state.profile.schoolClass} · ${state.profile.board}` : state.profile.degree}</div>
-          <h1 className="page-title">{isSchool ? 'This term' : `Semester ${state.profile.semester}`}</h1>
-          <p className="lede">
-            {shownSubjects} subject{shownSubjects === 1 ? '' : 's'} <span className="dot-sep">·</span> {shownCredits} credits
-            <span className="dot-sep">·</span> target {targetLabel}
-            {req && req.have !== null ? <> <span className="dot-sep">·</span> now at {isSchool ? `${req.have.toFixed(1)}%` : req.have.toFixed(2)}</> : null}
-            <span className="dot-sep">·</span> {streak} day streak
-          </p>
+      <section className="card study-strip">
+        <div className="study-strip-l">
+          {!isSchool ? (
+            <div className="sem-bar">
+              {SEMESTERS.map((n) => {
+                const rec = state.curriculum[String(n)]
+                const has = rec && rec.subjects && rec.subjects.length
+                return (
+                  <button
+                    key={n}
+                    className={'sem-key' + (state.profile.semester === n ? ' is-active' : '') + (has ? ' has-data' : '')}
+                    onClick={() => onSetSemester(n)}
+                    title={has ? `${rec.subjects.length} subjects` : 'Empty — add subjects when you get there'}
+                  >
+                    {n}
+                  </button>
+                )
+              })}
+            </div>
+          ) : (
+            <span className="card-note">Class {state.profile.schoolClass || '—'}</span>
+          )}
+          <span className="card-note">
+            {shownSubjects} subjects · {shownCredits} cr · target {targetLabel}
+            {req && req.have !== null ? ` · now at ${isSchool ? `${req.have.toFixed(1)}%` : req.have.toFixed(2)}` : ''}
+          </span>
         </div>
-        <div className="head-stats">
-          <div className="head-stat">
-            <span className="hs-v mono">{Math.round((totals.today / 60) * 10) / 10}h</span>
-            <span className="hs-k">focus today</span>
-          </div>
-          <div className="head-stat">
-            <span className="hs-v mono">{Math.round((totals.week / 60) * 10) / 10}h</span>
-            <span className="hs-k">last 7 days</span>
-          </div>
-          <div className="head-stat">
-            <span className="hs-v mono">{openAssignments.length}</span>
-            <span className="hs-k">due soon</span>
-          </div>
+        <div className="cell">
+          <span className="cell-k">Focus today</span>
+          <span className="cell-v">
+            <b>{Math.round((totals.today / 60) * 10) / 10}h</b>
+            <em>{Math.round((totals.week / 60) * 10) / 10}h / 7d</em>
+          </span>
         </div>
-      </header>
-
-      {!isSchool ? (
-        <div className="sem-bar">
-          <span className="sem-bar-label">Semester</span>
-          {SEMESTERS.map((n) => {
-            const rec = state.curriculum[String(n)]
-            const has = rec && rec.subjects && rec.subjects.length
-            return (
-              <button
-                key={n}
-                className={'sem-key' + (state.profile.semester === n ? ' is-active' : '') + (has ? ' has-data' : '')}
-                onClick={() => onSetSemester(n)}
-                title={has ? `${rec.subjects.length} subjects` : 'Empty - add subjects when you get there'}
-              >
-                {n}
-              </button>
-            )
-          })}
+        <div className="cell">
+          <span className="cell-k">Due soon</span>
+          <span className="cell-v">
+            <b>{openAssignments.length}</b>
+            <em>open</em>
+          </span>
         </div>
-      ) : null}
-
-      <section className="exam-cards">
-        {targetExam && targetExam.date ? (
-          <div className={'exam-card' + (examDays !== null && examDays <= 2 && examDays >= 0 ? ' is-soon' : '') + (examPast ? ' is-past' : ' is-next')}>
-            <div className="exam-card-top">
-              <span className="cat">
-                <i style={{ background: 'var(--accent)' }} />
-                {targetExam.name || 'Target exam'}
-              </span>
-              <span className="exam-credits mono">{targetExam.type}</span>
-            </div>
-            <div className={'exam-big' + (examPast ? ' is-word' : '')}>
-              {examDays === null ? '—' : examPast ? 'done' : examRunning ? examEndDays : examDays === 0 ? 'today' : examDays}
-            </div>
-            <div className="exam-sub">
-              {examPast
-                ? 'finished'
-                : examRunning
-                  ? examEndDays === 0
-                    ? 'last day'
-                    : examDays === 0
-                      ? 'under way'
-                      : 'days left of exams'
-                  : examDays === 0
-                    ? 'starts today'
-                    : examDays === 1
-                      ? 'day to go'
-                      : 'days to go'}
-            </div>
-            <div className="exam-when">
-              {fromKey(targetExam.date).getDate()} {monthName(targetExam.date)}
-              {targetExam.endDate && targetExam.endDate !== targetExam.date ? ` – ${fromKey(targetExam.endDate).getDate()} ${monthName(targetExam.endDate)}` : ''}
-            </div>
-          </div>
-        ) : null}
-
-        {exams.map((s) => (
-          <div key={s.id} className={'exam-card' + (s.days < 0 ? ' is-past' : '') + (s.days >= 0 && s.days <= 2 ? ' is-soon' : '')}>
-            <div className="exam-card-top">
-              <span className="cat">
-                <i style={{ background: subjectColor(s) }} />
-                {s.name}
-              </span>
-              <span className="exam-credits mono">{s.credits} cr</span>
-            </div>
-            <div className={'exam-big' + (s.days < 0 ? ' is-word' : '')}>
-              {s.days < 0 ? 'done' : s.days === 0 ? 'today' : s.days}
-            </div>
-            <div className="exam-sub">{s.days < 0 ? 'finished' : s.days === 0 ? 'exam today' : s.days === 1 ? 'day to go' : 'days to go'}</div>
-            <div className="exam-when">
-              {fromKey(s.exam).getDate()} {monthName(s.exam)}
-              {s.examTime ? ` · ${fmtTime(s.examTime, clock)}` : ' · time not set'}
-            </div>
-            <div className="exam-actions">
-              <button className="ghost-btn sm" onClick={() => onFocus(s)}>
-                <Icon name="clock" size={12} /> Study
-              </button>
-              <button
-                className="ghost-btn sm"
-                onClick={() =>
-                  onAddTask({ title: `${s.name} revision`, date: s.exam, time: '09:00', category: 'Study', subject: s.name, kind: 'study', priority: 'high', duration: 90 })
-                }
-              >
-                <Icon name="plus" size={12} /> Block
-              </button>
-            </div>
-          </div>
-        ))}
-        {!exams.length && !(targetExam && targetExam.date) ? (
-          <EmptyState icon="calendar" title="No exam dates yet" body="Add a date to a subject, or set the exam you are preparing for in Settings." />
-        ) : null}
+        <div className="cell">
+          <span className="cell-k">Streak</span>
+          <span className="cell-v">
+            <b>{streak}d</b>
+            <em>{isSchool ? 'marks' : 'sgpa'}</em>
+          </span>
+        </div>
       </section>
 
       <div className="study-grid">
         <section className="card">
           <div className="card-head">
+            <span className="card-title">Exams</span>
+            <span className="card-note">{exams.length + (targetExam && targetExam.date ? 1 : 0)}</span>
+          </div>
+          <div className="exam-list">
+            {targetExam && targetExam.date ? (
+              <div className="exam-line">
+                <span className={'exam-days' + (examPast ? ' is-past' : examDays !== null && examDays <= 2 ? ' is-soon' : '')}>
+                  {examPast ? '—' : examRunning ? examEndDays : examDays}
+                </span>
+                <span className="exam-name">
+                  {targetExam.name || 'Target exam'}
+                  <span className="exam-when" style={{ display: 'block' }}>
+                    {fromKey(targetExam.date).getDate()} {monthName(targetExam.date)}
+                    {targetExam.endDate && targetExam.endDate !== targetExam.date
+                      ? ` – ${fromKey(targetExam.endDate).getDate()} ${monthName(targetExam.endDate)}`
+                      : ''}
+                  </span>
+                </span>
+                <span className="exam-when">{examPast ? 'done' : examRunning ? 'running' : 'days'}</span>
+              </div>
+            ) : null}
+
+            {exams.map((s) => (
+              <button className="exam-line" key={s.id} onClick={() => onFocus(s)} title={`Focus on ${s.name}`}>
+                <span className={'exam-days' + (s.days < 0 ? ' is-past' : s.days <= 2 ? ' is-soon' : '')}>
+                  {s.days < 0 ? '—' : s.days}
+                </span>
+                <span className="exam-name">
+                  {s.name}
+                  <span className="exam-when" style={{ display: 'block' }}>
+                    {fromKey(s.exam).getDate()} {monthName(s.exam)}
+                    {s.examTime ? ` · ${fmtTime(s.examTime, clock)}` : ''} · {s.credits} cr
+                  </span>
+                </span>
+                <span className="exam-when">{s.days < 0 ? 'done' : s.days === 0 ? 'today' : 'days'}</span>
+              </button>
+            ))}
+
+            {!exams.length && !(targetExam && targetExam.date) ? (
+              <EmptyState icon="calendar" title="No exam dates yet" body="Add a date to a subject, or set the exam you are preparing for in Settings." />
+            ) : null}
+          </div>
+        </section>
+
+        <section className="card">
+          <div className="card-head">
             <span className="card-title">{isSchool ? 'What you need' : 'What this semester needs'}</span>
-            <span className="card-sub">arithmetic, not a prediction</span>
+            <span className="card-note">arithmetic</span>
           </div>
           {req ? (
             <div className="insight">
@@ -204,7 +183,7 @@ export default function StudyView({
               <div className="insight-line">
                 You are at <b>{isSchool ? `${req.have.toFixed(1)}%` : req.have.toFixed(2)}</b> over {req.count}{' '}
                 {isSchool ? `subject${req.count === 1 ? '' : 's'}` : `semester${req.count === 1 ? '' : 's'}`}, target <b>{targetLabel}</b>.
-                {req.reachable ? ' This one semester can still close the gap.' : ' One exam cannot close this gap on its own - the target needs more than one term.'}
+                {req.reachable ? ' This one semester can still close the gap.' : ' One exam cannot close this gap on its own.'}
               </div>
               {insight.weakest ? (
                 <div className="insight-line">
@@ -226,45 +205,47 @@ export default function StudyView({
               <div className="insight-line dim">Until then, study blocks are weighted by credits and days left.</div>
             </div>
           )}
-        </section>
 
-        <section className="card">
-          <div className="card-head">
-            <span className="card-title">Suggested study blocks</span>
-            <span className="card-sub">credits, days left, weak spots</span>
-          </div>
-          {blocks.length === 0 ? (
-            <EmptyState icon="spark" title="Nothing to schedule" body="Add exam dates to get a plan." />
-          ) : (
-            <div className="block-list">
-              {blocks.map((b, i) => (
-                <div key={i} className="block-row">
-                  <div className="block-when">
-                    <span className="mono">{fmtTime(b.time, clock)}</span>
-                    <span className="dim">{dayLabel(b.date, today)}</span>
-                  </div>
-                  <div className="block-main">
-                    <div className="block-title">
-                      {b.subject} · {b.minutes}m
-                    </div>
-                    <div className="block-reason">{b.reason}</div>
-                  </div>
-                  <button className="ghost-btn sm" onClick={() => onAddBlock(b)}>
-                    Add
-                  </button>
-                </div>
-              ))}
+          <div className="plan">
+            <div className="card-head">
+              <span className="card-title">Study blocks</span>
+              <span className="card-note">credits · days left · weak spots</span>
             </div>
-          )}
+            {blocks.length === 0 ? (
+              <p className="empty-line">Add exam dates to get a plan.</p>
+            ) : (
+              <div className="block-list">
+                {blocks.slice(0, 2).map((b, i) => (
+                  <div key={i} className="block-row">
+                    <div className="block-when">
+                      <span className="mono">{fmtTime(b.time, clock)}</span>
+                      <span className="dim">{dayLabel(b.date, today)}</span>
+                    </div>
+                    <div className="block-main">
+                      <div className="block-title">
+                        {b.subject} · {b.minutes}m
+                      </div>
+                      <div className="block-reason">{b.reason}</div>
+                    </div>
+                    <button className="ghost-btn sm" onClick={() => onAddBlock(b)}>
+                      Add
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         </section>
 
         <section className="card">
           <div className="card-head">
             <span className="card-title">Subjects</span>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <span className="card-sub">{shownSubjects} · {shownCredits} cr</span>
-              <button className="ghost-btn sm" onClick={onAddSubject}>
-                <Icon name="plus" size={12} /> Add
+            <div>
+              <span className="card-note">
+                {shownSubjects} · {shownCredits} cr
+              </span>
+              <button className="icon-btn xs" onClick={onAddSubject} aria-label="Add subject">
+                <Icon name="plus" size={11} />
               </button>
             </div>
           </div>
@@ -272,8 +253,8 @@ export default function StudyView({
             {subjects.length === 0 && scannedForSem.length ? (
               <>
                 <p className="scanned-note">
-                  Read from your scorecard. These are past results for semester {state.profile.semester}, not the
-                  subjects you are taking now, so they do not feed the study plan.
+                  Read from your scorecard. These are past results for semester {state.profile.semester}, not the subjects you are
+                  taking now, so they do not feed the study plan.
                 </p>
                 {scannedForSem.map((c, i) => (
                   <div className="subj-row" key={`${c.code || c.name}-${i}`}>
@@ -290,7 +271,16 @@ export default function StudyView({
               </>
             ) : null}
             {subjects.length === 0 && !scannedForSem.length ? (
-              <EmptyState icon="list" title="No subjects yet" body="Add the subjects you are taking. Credits weight the study plan." action={<button className="ghost-btn sm" onClick={onAddSubject}>Add a subject</button>} />
+              <EmptyState
+                icon="list"
+                title="No subjects yet"
+                body="Add the subjects you are taking. Credits weight the study plan."
+                action={
+                  <button className="ghost-btn sm" onClick={onAddSubject}>
+                    Add a subject
+                  </button>
+                }
+              />
             ) : null}
             {subjects.map((s) => {
               const minutes = totals.bySubject[s.name] || 0
@@ -299,7 +289,10 @@ export default function StudyView({
                   <span className="subj-dot" style={{ background: subjectColor(s) }} />
                   <div className="subj-main">
                     <div className="subj-name">{s.name}</div>
-                    <div className="subj-full">{s.code ? `${s.code} · ` : ''}{s.full}</div>
+                    <div className="subj-full">
+                      {s.code ? `${s.code} · ` : ''}
+                      {s.full}
+                    </div>
                   </div>
                   <span className="subj-credits mono">{s.credits} cr</span>
                   <span className={'subj-exam' + (s.exam && diffDays(s.exam, today) <= 2 && diffDays(s.exam, today) >= 0 ? ' is-soon' : '')}>
@@ -308,14 +301,14 @@ export default function StudyView({
                   <span className="subj-focus mono">{minutes ? `${minutes}m` : '—'}</span>
                   <div className="subj-tools">
                     <button className="icon-btn xs" onClick={() => onEditSubject(s)} aria-label={`Edit ${s.name}`}>
-                      <Icon name="list" size={12} />
+                      <Icon name="list" size={11} />
                     </button>
                     <button className="icon-btn xs" onClick={() => onDeleteSubject(s)} aria-label={`Delete ${s.name}`}>
-                      <Icon name="trash" size={12} />
+                      <Icon name="trash" size={11} />
                     </button>
                   </div>
                   <button className="icon-btn xs" onClick={() => onFocus(s)} aria-label={`Focus on ${s.name}`}>
-                    <Icon name="clock" size={13} />
+                    <Icon name="clock" size={11} />
                   </button>
                 </div>
               )
@@ -325,16 +318,17 @@ export default function StudyView({
 
         <section className="card">
           <div className="card-head">
-            <span className="card-title">Deadlines & assignments</span>
+            <span className="card-title">Deadlines &amp; classes</span>
             <button
-              className="ghost-btn sm"
+              className="icon-btn xs"
               onClick={() => onAddTask({ title: 'New assignment', date: today, time: '23:00', category: 'College', kind: 'assignment', priority: 'high' })}
+              aria-label="Add assignment"
             >
-              <Icon name="plus" size={12} /> Add
+              <Icon name="plus" size={11} />
             </button>
           </div>
           {openAssignments.length === 0 ? (
-            <EmptyState icon="flag" title="Nothing due" body="Tasks with a subject show up here." />
+            <p className="empty-line">Nothing due. Tasks with a subject show up here.</p>
           ) : (
             <div className="deadline-list">
               {openAssignments.map((t) => {
@@ -357,13 +351,11 @@ export default function StudyView({
               })}
             </div>
           )}
-        </section>
 
-        <section className="card">
-          <div className="card-head">
+          <div className="card-head" style={{ marginTop: 8 }}>
             <span className="card-title">Classes</span>
             <button
-              className="ghost-btn sm"
+              className="icon-btn xs"
               onClick={() =>
                 onAddTask({
                   title: 'Class',
@@ -375,19 +367,16 @@ export default function StudyView({
                   recurrence: { freq: 'weekly', interval: 1, weekday: fromKey(today).getDay() }
                 })
               }
+              aria-label="Add class"
             >
-              <Icon name="plus" size={12} /> Add class
+              <Icon name="plus" size={11} />
             </button>
           </div>
           {classes.length === 0 ? (
-            <EmptyState
-              icon="calendar"
-              title="No timetable yet"
-              body="Add a class once and it repeats weekly. Nothing about your timetable is assumed."
-            />
+            <p className="empty-line">Add a class once and it repeats weekly.</p>
           ) : (
             <div className="deadline-list">
-              {classes.map((t) => (
+              {classes.slice(0, 6).map((t) => (
                 <div key={t.id} className="deadline-row" onClick={() => onOpen(t)}>
                   <div className="deadline-main">
                     <div className="deadline-title">{t.title}</div>
@@ -410,13 +399,16 @@ export default function StudyView({
 
         <section className="card">
           <div className="card-head">
-            <span className="card-title">Projects</span>
-            <span className="card-sub">time logged this week</span>
-          </div>
-          <div className="proj-list">
-            {projects.length === 0 ? (
-              <EmptyState icon="grid" title="No projects yet" body="Add the things you build or write, and focus time lands on them." />
+            <span className="card-title">Projects &amp; results</span>
+            {onScan ? (
+              <button className="link-btn" onClick={onScan} title="Read a scorecard photo">
+                Scan a scorecard
+              </button>
             ) : null}
+          </div>
+
+          <div className="proj-list">
+            {projects.length === 0 ? <p className="empty-line">No projects yet. Focus time lands on them.</p> : null}
             {projects.map((p) => {
               const minutes = totals.byProject[p] || 0
               return (
@@ -427,10 +419,10 @@ export default function StudyView({
                   </div>
                   <span className="proj-min mono">{minutes ? `${minutes}m` : '—'}</span>
                   <button className="icon-btn xs" aria-label={`Focus on ${p}`} onClick={() => onFocus({ name: p, project: true })}>
-                    <Icon name="clock" size={13} />
+                    <Icon name="clock" size={11} />
                   </button>
                   <button className="icon-btn xs" aria-label={`Remove ${p}`} onClick={() => onRemoveProject(p)}>
-                    <Icon name="close" size={11} />
+                    <Icon name="close" size={10} />
                   </button>
                 </div>
               )
@@ -447,39 +439,18 @@ export default function StudyView({
           >
             <input value={newProject} onChange={(e) => setNewProject(e.target.value)} placeholder="Add a project" aria-label="Add a project" />
             <button className="icon-btn xs" type="submit" aria-label="Add project">
-              <Icon name="plus" size={12} />
+              <Icon name="plus" size={11} />
             </button>
           </form>
-          {projects.length ? (
-            <button
-              className="ghost-btn wide"
-              onClick={() =>
-                onAddTask({ title: 'Project work slot', date: today, time: '19:00', category: 'Code', project: projects[0], duration: 90, priority: 'medium' })
-              }
-            >
-              <Icon name="plus" size={12} /> Add a work slot
-            </button>
-          ) : null}
-        </section>
 
-        <section className="card">
-          <div className="card-head">
-            <div>
-              <span className="card-title">Results on file</span>
-              <span className="card-sub">{isSchool ? 'marks' : 'SGPA, with the subjects behind them'}</span>
-            </div>
-            {onScan ? (
-              <button className="ghost-btn sm" onClick={onScan} title="Read a scorecard photo">
-                <Icon name="grid" size={12} /> Scan a scorecard
-              </button>
-            ) : null}
-          </div>
-          <div className="stat-rows">
+          <div className="stat-rows" style={{ marginTop: 6 }}>
             {isSchool
               ? (marks ? marks.rows : []).map((r) => (
                   <div key={r.name} className="stat-row">
                     <span>{r.name}</span>
-                    <span className="mono">{r.marks}/{r.outOf} · {r.pct}%</span>
+                    <span className="mono">
+                      {r.marks}/{r.outOf} · {r.pct}%
+                    </span>
                   </div>
                 ))
               : (state.results.semesters || []).map((r) => {
@@ -511,29 +482,16 @@ export default function StudyView({
                 <span className="mono">{history.average.toFixed(2)}</span>
               </div>
             ) : null}
-            {!isSchool ? (
-              <div className="stat-row">
-                <span>Target</span>
-                <span className="mono">{Number(state.profile.targetValue).toFixed(2)}</span>
-              </div>
-            ) : null}
-            {isSchool ? (
-              <div className="stat-row">
-                <span>Target</span>
-                <span className="mono">{Number(state.profile.targetValue).toFixed(0)}%</span>
-              </div>
-            ) : null}
+            <div className="stat-row">
+              <span>Target</span>
+              <span className="mono">{isSchool ? `${Number(state.profile.targetValue).toFixed(0)}%` : Number(state.profile.targetValue).toFixed(2)}</span>
+            </div>
             {!isSchool ? (
               <div className="stat-row">
                 <span>Scale</span>
                 <span className="mono dim">{GRADE_SCALE}</span>
               </div>
             ) : null}
-          </div>
-          <div className="insight-line dim" style={{ marginTop: 8 }}>
-            {isSchool
-              ? 'Enter marks per subject in Settings, or import a data file.'
-              : 'Enter SGPAs per semester in Settings, scan a scorecard, or import a data file. Nothing is assumed.'}
           </div>
         </section>
       </div>

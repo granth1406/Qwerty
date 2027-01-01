@@ -11,16 +11,6 @@ export default function MonthView({ dateKey, tasks, subjects = [], settings, now
 
   return (
     <div className="view month-view">
-      <header className="page-head">
-        <div>
-          <div className="eyebrow">Month</div>
-          <h1 className="page-title">
-            {monthName(dateKey)} {d.getFullYear()}
-          </h1>
-          <p className="lede">{tasks.filter((t) => t.date.slice(0, 7) === dateKey.slice(0, 7)).length} tasks this month</p>
-        </div>
-      </header>
-
       <div className="month">
         <div className="month-head">
           {headerOrder.map((i) => (

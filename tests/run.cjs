@@ -86,83 +86,43 @@ function contrast(a, b) {
 
   /* ---------------- themes ---------------- */
 
-  t('eleven themes, unique ids, all tokens present', () => {
-    assert.strictEqual(themes.THEMES.length, 11)
-    const ids = themes.THEMES.map((x) => x.id)
-    assert.strictEqual(new Set(ids).size, 11)
-    const base = Object.keys(themes.THEMES[0].tokens)
-    for (const th of themes.THEMES) {
-      const missing = base.filter((k) => !(k in th.tokens))
-      assert.strictEqual(missing.length, 0, `${th.id} missing ${missing.join(',')}`)
-      assert.ok(['light', 'dark'].includes(th.scheme), `${th.id} scheme`)
-      assert.ok(th.name && th.tagline, `${th.id} needs a name and a tagline`)
+  t('one palette, every token present, dark and readable', () => {
+    const k = themes.THEME.tokens
+    for (const key of ['bg', 'ink-0', 'ink', 'ink-2', 'accent', 'card-bg', 'line', 'font-sans', 'r', 'shadow-pop']) {
+      assert.ok(key in k, `missing token ${key}`)
     }
+    assert.strictEqual(themes.THEME.id, 'studio')
+    assert.strictEqual(themes.THEME.scheme, 'dark')
+    const vars = themes.themeVars()
+    assert.strictEqual(vars['--accent'], k['accent'])
+    assert.strictEqual(Object.keys(vars).length, Object.keys(k).length)
   })
 
-  t('default theme is the studio one', () => {
-    assert.strictEqual(themes.DEFAULT_THEME, 'studio')
-    assert.strictEqual(themes.themeById(undefined).id, 'studio')
-    assert.strictEqual(themes.themeById('nope').id, 'studio')
-  })
-
-  t('every theme changes more than its accent', () => {
-    const quiet = themes.themeById('quiet').tokens
-    const structural = ['bg', 'ink-0', 'font-display', 'r', 'key-wall', 'shadow-pop', 'day-num', 'label-ls', 'body-lh', 'card-pad', 'rule', 'display-weight']
-    for (const th of themes.THEMES.filter((x) => x.id !== 'quiet')) {
-      const differing = structural.filter((k) => th.tokens[k] !== quiet[k])
-      assert.ok(differing.length >= 4, `${th.id} only changes ${differing.join(',')}`)
-    }
-  })
-
-  t('theme cycling wraps in both directions', () => {
-    const ids = themes.THEMES.map((x) => x.id)
-    assert.strictEqual(themes.nextThemeId(ids[ids.length - 1], 1), ids[0])
-    assert.strictEqual(themes.nextThemeId(ids[0], -1), ids[ids.length - 1])
-  })
-
-  t('every theme is readable: ink on background contrast', () => {
-    const rows = []
-    for (const th of themes.THEMES) {
-      const k = th.tokens
-      const bg = k['bg']
-      rows.push({
-        id: th.id,
-        ink0: Math.round(contrast(k['ink-0'], bg) * 10) / 10,
-        ink: Math.round(contrast(k['ink'], bg) * 10) / 10,
-        ink2: Math.round(contrast(k['ink-2'], bg) * 10) / 10,
-        ink3: Math.round(contrast(k['ink-3'], bg) * 10) / 10
-      })
-    }
-    for (const r of rows) {
-      assert.ok(r.ink0 >= 7, `${r.id}: ink-0 ${r.ink0}`)
-      assert.ok(r.ink >= 6, `${r.id}: ink ${r.ink}`)
-      assert.ok(r.ink2 >= 4.5, `${r.id}: ink-2 ${r.ink2}`)
-      assert.ok(r.ink3 >= 2.8, `${r.id}: ink-3 ${r.ink3}`)
-    }
-    console.log('     contrast ' + rows.map((r) => `${r.id} ${r.ink0}/${r.ink}/${r.ink2}/${r.ink3}`).join('  '))
+  t('the palette is the only theme: no ids, no cycling', () => {
+    assert.strictEqual(themes.THEMES, undefined)
+    assert.strictEqual(themes.themeById, undefined)
+    assert.strictEqual(themes.nextThemeId, undefined)
   })
 
   t('accent is readable against its own ink', () => {
-    for (const th of themes.THEMES) {
-      const k = th.tokens
-      const c = contrast(k['accent-ink'], k['accent'])
-      assert.ok(c >= 3.2, `${th.id}: accent-ink on accent ${Math.round(c * 10) / 10}`)
-    }
+    const k = themes.THEME.tokens
+    const c = contrast(k['accent-ink'], k['accent'])
+    assert.ok(c >= 3.2, `accent-ink on accent ${Math.round(c * 10) / 10}`)
   })
 
   t('themeVars turns tokens into custom properties', () => {
-    const vars = themes.themeVars(themes.themeById('paper'))
-    assert.strictEqual(vars['--bg'], '#F6F1E6')
-    assert.ok(vars['--font-display'].includes('Instrument Serif'))
+    const vars = themes.themeVars()
+    assert.strictEqual(vars['--bg'], themes.THEME.tokens['bg'])
+    assert.ok(vars['--font-display'].includes('Segoe UI'))
   })
 
   /* ---------------- curriculum, subjects, semesters ---------------- */
 
   t('state normalisation survives junk', () => {
-    const s = model.normalizeState({ tasks: [{ title: 'x', date: 'not-a-date' }, null, 5], settings: { clock: 'nope', theme: 'nope' }, sessions: [{ minutes: -3 }] })
+    const s = model.normalizeState({ tasks: [{ title: 'x', date: 'not-a-date' }, null, 5], settings: { clock: 'nope' }, sessions: [{ minutes: -3 }] })
     assert.strictEqual(s.tasks.length, 1)
     assert.strictEqual(s.settings.clock, '12')
-    assert.strictEqual(s.settings.theme, 'studio')
+    assert.strictEqual('theme' in s.settings, false, 'no theme setting survives')
     assert.strictEqual(s.sessions.length, 0)
     assert.strictEqual(s.curriculum['5'].subjects.length, 0, 'no preloaded subjects')
   })
@@ -182,7 +142,7 @@ function contrast(a, b) {
     assert.strictEqual(s.profile.level, '')
     assert.strictEqual(s.profile.targetValue, 0)
     for (const n of Object.keys(s.curriculum)) assert.strictEqual(s.curriculum[n].subjects.length, 0, `semester ${n} empty`)
-    assert.strictEqual(s.settings.theme, 'studio', 'the theme default stays')
+    assert.strictEqual('theme' in s.settings, false, 'no theme setting at all')
   })
 
   t('the source carries no seed of any kind', () => {

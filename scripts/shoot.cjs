@@ -2,7 +2,7 @@
 // Screenshot harness. Runs the real Electron app and captures:
 //   - a fresh install (setup, then the empty app it leaves you with)
 //   - the Settings data panel
-//   - ten themes on the Day and Week views, using a neutral demo file so no
+//   - the palette on the Day and Week views, using a neutral demo file so no
 //     real person's data ends up in the shipped screenshots
 //   - the import confirmation, when SHOOT_IMPORT points at a data file
 // `npm run shoot` (Linux needs xvfb-run).
@@ -29,7 +29,7 @@ if (EXTRA) fs.mkdirSync(EXTRA, { recursive: true })
 const wait = (ms) => new Promise((r) => setTimeout(r, ms))
 const DATA_FILE = path.join(DATA, 'qwerty-data.json')
 const index = path.join(__dirname, '..', 'dist', 'index.html')
-const THEMES = ['quiet', 'keycap', 'paper', 'terminal', 'brutal', 'dusk', 'blueprint', 'arcade', 'frost', 'newsprint']
+const THEMES = ['studio']
 
 const picks = { open: process.env.SHOOT_IMPORT || null, save: null }
 const fakeDialog = {
@@ -72,7 +72,7 @@ const press = (win, key) => win.webContents.executeJavaScript(`window.dispatchEv
 
 // A neutral demo week for the design shots: no subjects, no results, no
 // projects, no name. Nothing here belongs to anyone.
-function demoData(theme) {
+function demoData() {
   const now = new Date()
   const pad = (n) => String(n).padStart(2, '0')
   const day = (offset) => {
@@ -119,7 +119,7 @@ function demoData(theme) {
     projects: [],
     sessions: [],
     routine: [],
-    settings: { defaultRemind: 10, clock: '12', weekStart: 1, focusMinutes: 25, seenKeys: true, theme: theme || 'quiet' },
+    settings: { defaultRemind: 10, clock: '12', weekStart: 1, focusMinutes: 25, seenKeys: true },
     fired: [],
     createdAt: stamp
   }
@@ -211,9 +211,9 @@ app.whenReady().then(async () => {
   setup.destroy()
   await wait(200)
 
-  /* ---- ten themes, on a neutral demo file ---- */
+  /* ---- the palette, on a neutral demo file ---- */
   for (const theme of THEMES) {
-    fs.writeFileSync(DATA_FILE, JSON.stringify(demoData(theme), null, 2))
+    fs.writeFileSync(DATA_FILE, JSON.stringify(demoData(), null, 2))
     const win = await openAt(1200, 840, '#/day')
     await shoot(win, `theme-${theme}-day-1200.png`)
     await press(win, '2')
@@ -224,20 +224,12 @@ app.whenReady().then(async () => {
   }
 
   for (const theme of ['quiet', 'brutal', 'paper']) {
-    fs.writeFileSync(DATA_FILE, JSON.stringify(demoData(theme), null, 2))
+    fs.writeFileSync(DATA_FILE, JSON.stringify(demoData(), null, 2))
     const win = await openAt(900, 840, '#/day')
     await shoot(win, `theme-${theme}-day-900.png`)
     win.destroy()
     await wait(150)
   }
-
-  /* ---- gallery ---- */
-  fs.writeFileSync(DATA_FILE, JSON.stringify(demoData('quiet'), null, 2))
-  const gal = await openAt(1200, 900, '#/day')
-  await gal.webContents.executeJavaScript(`window.dispatchEvent(new KeyboardEvent('keydown', { key: 'G', shiftKey: true }))`)
-  await wait(700)
-  await shoot(gal, 'gallery-1200.png')
-  gal.destroy()
 
   app.quit()
 })

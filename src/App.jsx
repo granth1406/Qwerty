@@ -12,7 +12,6 @@ import FocusTimer from './components/FocusTimer.jsx'
 import Settings from './components/Settings.jsx'
 import Keys from './components/Keys.jsx'
 import Toast from './components/Toast.jsx'
-import ThemeGallery from './components/ThemeGallery.jsx'
 import Setup from './components/Setup.jsx'
 import SubjectDrawer from './components/SubjectDrawer.jsx'
 import ImportDialog from './components/ImportDialog.jsx'
@@ -23,7 +22,7 @@ import { describeImport, looksLikeData, summarizeState } from './lib/transfer.mj
 import { addDays, addMonths, dayLabel, fmtTime, fromKey, isoWeek, longDate, monthName, todayKey, weekDays } from './lib/dates.mjs'
 import { parseQuickAdd } from './lib/parse.mjs'
 import { makeSubject, streakDays, subjectColor } from './lib/subjects.mjs'
-import { DEFAULT_THEME as DEFAULT_THEME_ID, THEMES as THEME_LIST, applyTheme, nextThemeId, themeById } from './lib/themes.mjs'
+import { THEME, applyTheme } from './lib/themes.mjs'
 import { normalizeResults, skippedProfile, subjectsOf } from './lib/academics.mjs'
 import { mergeScanResults } from './lib/scorecard.mjs'
 
@@ -39,7 +38,6 @@ export default function App() {
   const [drawer, setDrawer] = useState(null)
   const [focus, setFocus] = useState(null)
   const [showSettings, setShowSettings] = useState(false)
-  const [showThemes, setShowThemes] = useState(false)
   const [setupOpen, setSetupOpen] = useState(false)
   const [subjectEdit, setSubjectEdit] = useState(null)
   const [showKeys, setShowKeys] = useState(false)
@@ -82,29 +80,10 @@ export default function App() {
     stateRef.current = state
   }, [state])
 
-  /* ---------- theme ---------- */
-  const themeId = (state && state.settings && state.settings.theme) || DEFAULT_THEME_ID
+  /* ---------- the palette ---------- */
   useEffect(() => {
-    applyTheme(themeId)
-    if (hasBridge && window.qwerty.setWindowBg) {
-      const t = themeById(themeId)
-      window.qwerty.setWindowBg(t.tokens['bg'])
-    }
-  }, [themeId])
-
-  const setTheme = useCallback((id) => {
-    setState((s) => (s ? { ...s, settings: { ...s.settings, theme: id } } : s))
-    const t = themeById(id)
-    setToast({ message: `${t.name} theme` })
-  }, [])
-
-  const cycleTheme = useCallback(() => {
-    setState((s) => {
-      if (!s) return s
-      const next = nextThemeId(s.settings.theme, 1)
-      setToast({ message: `${themeById(next).name} theme` })
-      return { ...s, settings: { ...s.settings, theme: next } }
-    })
+    applyTheme()
+    if (hasBridge && window.qwerty.setWindowBg) window.qwerty.setWindowBg(THEME.tokens['bg'])
   }, [])
 
   /* ---------- subjects ---------- */
@@ -318,30 +297,8 @@ export default function App() {
     })
   }, [])
 
-  // The command bar doubles as a palette: "theme paper" switches, "theme" lists.
-  const runCommand = useCallback(
-    (text) => {
-      const m = String(text || '').trim().match(/^\/?theme\b\s*(.*)$/i)
-      if (!m) return false
-      const want = m[1].trim().toLowerCase()
-      if (!want) {
-        setShowThemes(true)
-        return true
-      }
-      const hit = THEME_LIST.find((t) => t.id === want || t.name.toLowerCase() === want || t.name.toLowerCase().startsWith(want))
-      if (hit) {
-        setTheme(hit.id)
-        return true
-      }
-      setToast({ message: `No theme called “${want}”` })
-      return true
-    },
-    [setTheme]
-  )
-
   const quickAdd = useCallback(
     (text) => {
-      if (runCommand(text)) return
       const parsed = parseQuickAdd(text, { todayKey: todayKey(), now })
       const task = addTask({
         title: parsed.title || text,
@@ -358,7 +315,7 @@ export default function App() {
         message: `Added “${task.title}” · ${dayLabel(parsed.date)}${parsed.time ? ' ' + fmtTime(parsed.time, state ? state.settings.clock : '12') : ''}`
       })
     },
-    [addTask, now, state, runCommand]
+    [addTask, now, state]
   )
 
   const saveDrawer = useCallback(
@@ -539,23 +496,12 @@ export default function App() {
       if (k === 'Escape') {
         closeKeys()
         setShowSettings(false)
-        setShowThemes(false)
         setDrawer(null)
         setFocus(null)
         if (state && state.profile && state.profile.setupDone) setSetupOpen(false)
         return
       }
       if (mod || e.altKey) return
-      if (e.shiftKey && (k === 'T')) {
-        e.preventDefault()
-        cycleTheme()
-        return
-      }
-      if (e.shiftKey && (k === 'G')) {
-        e.preventDefault()
-        setShowThemes(true)
-        return
-      }
 
       if (k === '0') setView('overview')
       else if (k === '1') setView('day')
@@ -598,7 +544,7 @@ export default function App() {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [cursor, focusAdd, shiftPeriod, moveSel, sel, state, toggleDone, deleteWithUndo, closeKeys, cycleTheme])
+  }, [cursor, focusAdd, shiftPeriod, moveSel, sel, state, toggleDone, deleteWithUndo, closeKeys])
 
   const period = useMemo(() => {
     if (view === 'overview') return state && state.profile.setupDone ? (state.profile.level === 'school' ? `Class ${state.profile.schoolClass || '—'}` : `Semester ${state.profile.semester || '—'}`) : 'Overview'
@@ -609,7 +555,7 @@ export default function App() {
       return state && state.profile.level === 'school'
         ? `Class ${state.profile.schoolClass || '—'}`
         : `Semester ${state && state.profile.semester ? state.profile.semester : '—'}`
-    return 'All tasks'
+    return state ? `${state.tasks.filter((t) => !t.done).length} open` : 'All tasks'
   }, [view, cursor, state])
 
   if (!state) {
@@ -813,10 +759,6 @@ export default function App() {
           onClose={() => setShowSettings(false)}
           onProfile={(patch) => setState((st) => (st ? { ...st, profile: { ...st.profile, ...patch } } : st))}
           onTargetExam={(patch) => setState((st) => (st ? { ...st, targetExam: { ...st.targetExam, ...patch } } : st))}
-          onOpenThemes={() => {
-            setShowSettings(false)
-            setShowThemes(true)
-          }}
           onRunSetup={() => {
             setShowSettings(false)
             setSetupOpen(true)
@@ -829,17 +771,6 @@ export default function App() {
 
       {showKeys && state.profile.setupDone && !setupOpen ? (
         <Keys onClose={closeKeys} view={view} />
-      ) : null}
-
-      {showThemes ? (
-        <ThemeGallery
-          current={themeId}
-          onPick={(id) => {
-            setTheme(id)
-            setShowThemes(false)
-          }}
-          onClose={() => setShowThemes(false)}
-        />
       ) : null}
 
       {subjectEdit ? (

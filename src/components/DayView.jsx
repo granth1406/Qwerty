@@ -1,6 +1,5 @@
 import React, { useMemo, useState } from 'react'
 import Icon from './Icon.jsx'
-import ProgressRing from './ProgressRing.jsx'
 import { Check, EmptyState, TaskRow } from './TaskItem.jsx'
 import { dayStats, isOverdue, sortTasks, upcoming } from '../lib/model.mjs'
 import { dayLabel, fmtTime, fromKey, greeting, isoWeek, monthName, pad, relUntil, todayKey, weekdayLong } from '../lib/dates.mjs'
@@ -35,15 +34,6 @@ export default function DayView({
   const [newStep, setNewStep] = useState('')
   const routineDone = routine.filter((r) => r.doneDate === dateKey).length
 
-  const exams = useMemo(
-    () =>
-      subjects
-        .filter((s) => s.exam && s.exam >= today)
-        .sort((a, b) => (a.exam < b.exam ? -1 : 1))
-        .slice(0, 3),
-    [subjects, today]
-  )
-
   const hours = useMemo(() => {
     const hs = timed.map((t) => Number(t.time.slice(0, 2)))
     let start = hs.length ? Math.min(...hs) : 9
@@ -59,61 +49,53 @@ export default function DayView({
 
   return (
     <div className="view day-view">
-      <header className="day-head">
-        <div className="day-head-l">
-          <div className="eyebrow">
-            {weekdayLong(dateKey)} <span className="dot-sep">·</span> Week {isoWeek(dateKey)}
-          </div>
-          <h1 className="day-title">
-            <span className="day-num">{d.getDate()}</span>
-            <span className="day-mon">
-              {monthName(dateKey)} {d.getFullYear()}
-            </span>
-          </h1>
-          <p className="lede">
+      <section className="card day-strip">
+        <div className="day-strip-l">
+          <span className="dt">
+            {weekdayLong(dateKey)}, {d.getDate()} {monthName(dateKey)}
+          </span>
+          <span className="dm">
             {greeting(now)}
             {name ? `, ${name}` : ''}.{' '}
             {stats.open
-              ? `${stats.open} left today${stats.highLeft ? `, ${stats.highLeft} high priority` : ''}.`
+              ? `${stats.open} left${stats.highLeft ? `, ${stats.highLeft} high priority` : ''}.`
               : stats.total
-              ? 'Everything here is done.'
-              : 'Nothing on the list yet.'}
-          </p>
-          {exams.length ? (
-            <div className="exam-strip">
-              {exams.map((s) => {
-                const days = Math.round((fromKey(s.exam) - fromKey(today)) / 86400000)
-                return (
-                  <button key={s.id} className={'exam-chip' + (days <= 2 ? ' is-soon' : '')} onClick={() => onStudy(s)}>
-                    <span className="exam-chip-name">{s.name}</span>
-                    <span className="exam-chip-days">{days === 0 ? 'today' : days === 1 ? 'tomorrow' : `${days} days`}</span>
-                  </button>
-                )
-              })}
-            </div>
-          ) : null}
+                ? 'Everything here is done.'
+                : 'Nothing on the list yet.'}{' '}
+            Week {isoWeek(dateKey)}.
+          </span>
         </div>
-        <div className="day-head-r">
-          <ProgressRing pct={stats.pct} label={stats.pct} sub={`${stats.done}/${stats.total} done`} />
+        <div className="cell">
+          <span className="cell-k">Done</span>
+          <span className="cell-v">
+            <b>
+              {stats.done}/{stats.total}
+            </b>
+            <em>{stats.pct}%</em>
+          </span>
         </div>
-      </header>
+        <div className="cell">
+          <span className="cell-k">Timed blocks</span>
+          <span className="cell-v">
+            <b>{timed.length}</b>
+            <em>{anytime.length} anytime</em>
+          </span>
+        </div>
+        <div className="cell">
+          <span className="cell-k">High left</span>
+          <span className="cell-v">
+            <b>{stats.highLeft}</b>
+            <em>{overdue.length ? `${overdue.length} overdue` : 'on time'}</em>
+          </span>
+        </div>
+        <div className="cell">
+          <button className="mini-btn is-solid" onClick={() => onFocus({ preset: null })}>
+            <Icon name="clock" size={11} /> Focus
+          </button>
+        </div>
+      </section>
 
-      {overdue.length ? (
-        <section className="overdue">
-          <div className="overdue-head">
-            <Icon name="bell" size={13} /> Overdue
-          </div>
-          {overdue.map((t) => (
-            <div key={t.id} className="overdue-row" onClick={() => onOpen(t)}>
-              <Check done={t.done} onToggle={() => onToggle(t.id)} />
-              <span className="overdue-title">{t.title}</span>
-              <span className="overdue-when">{dayLabel(t.date, today)}</span>
-            </div>
-          ))}
-        </section>
-      ) : null}
-
-      <div className="day-grid">
+      <div className="day-body">
         <div className="day-main">
           {next ? (
             <section className="upnext" onClick={() => onOpen(next)} role="button" tabIndex={0}>
@@ -150,7 +132,7 @@ export default function DayView({
                     onToggle(next.id)
                   }}
                 >
-                  <Icon name="check" size={12} /> Done
+                  <Icon name="check" size={11} /> Done
                 </button>
                 <button
                   className="ghost-btn sm"
@@ -173,17 +155,13 @@ export default function DayView({
             </section>
           )}
 
-          {anytime.length ? (
-            <section className="anytime">
-              <div className="section-label">Anytime</div>
-              {anytime.map((t) => (
-                <TaskRow key={t.id} task={t} clock={clock} now={now} onToggle={onToggle} onOpen={onOpen} selected={selectedId === t.id} />
-              ))}
-            </section>
-          ) : null}
-
-          <section className="timeline-wrap">
-            <div className="section-label">Timeline</div>
+          <section className="card timeline-card">
+            <div className="card-head">
+              <span className="card-title">Timeline</span>
+              <span className="card-note">
+                {timed.length} timed · {stats.total} on the day
+              </span>
+            </div>
             {timed.length === 0 ? (
               <EmptyState
                 icon="clock"
@@ -191,43 +169,76 @@ export default function DayView({
                 body="Give a task a time and it lands on the timeline."
                 action={
                   <button className="ghost-btn sm" onClick={() => onAdd(dateKey)}>
-                    <Icon name="plus" size={12} /> Add one
+                    <Icon name="plus" size={11} /> Add one
                   </button>
                 }
               />
             ) : (
-              <div className="timeline">
-                {hours.map((h) => {
-                  const slotTasks = timed.filter((t) => Number(t.time.slice(0, 2)) === h)
-                  const isNow = isToday && h === now.getHours()
-                  return (
-                    <div key={h} className={'hour' + (isNow ? ' is-now' : '') + (slotTasks.length ? ' has-tasks' : '')}>
-                      <div className="hour-label mono">{fmtTime(`${pad(h)}:00`, clock)}</div>
-                      <div className="hour-slot">
-                        {slotTasks.map((t) => (
-                          <TaskRow key={t.id} task={t} clock={clock} now={now} onToggle={onToggle} onOpen={onOpen} selected={selectedId === t.id} />
-                        ))}
-                        {isNow ? (
-                          <div className="now-line">
-                            <span className="now-dot" />
-                            <span className="now-time mono">{fmtTime(`${pad(now.getHours())}:${pad(now.getMinutes())}`, clock)}</span>
-                          </div>
-                        ) : null}
+              <div className="timeline-scroll">
+                <div className="timeline">
+                  {hours.map((h) => {
+                    const slotTasks = timed.filter((t) => Number(t.time.slice(0, 2)) === h)
+                    const isNow = isToday && h === now.getHours()
+                    return (
+                      <div key={h} className={'hour' + (isNow ? ' is-now' : '') + (slotTasks.length ? ' has-tasks' : '')}>
+                        <div className="hour-label mono">{fmtTime(`${pad(h)}:00`, clock)}</div>
+                        <div className="hour-slot">
+                          {slotTasks.map((t) => (
+                            <TaskRow key={t.id} task={t} clock={clock} now={now} onToggle={onToggle} onOpen={onOpen} selected={selectedId === t.id} />
+                          ))}
+                          {isNow ? (
+                            <div className="now-line">
+                              <span className="now-dot" />
+                              <span className="now-time mono">{fmtTime(`${pad(now.getHours())}:${pad(now.getMinutes())}`, clock)}</span>
+                            </div>
+                          ) : null}
+                        </div>
                       </div>
-                    </div>
-                  )
-                })}
+                    )
+                  })}
+                </div>
               </div>
             )}
           </section>
         </div>
 
         <aside className="day-side">
+          {overdue.length ? (
+            <section className="card">
+              <div className="card-head">
+                <span className="card-title">Overdue</span>
+                <span className="card-note">{overdue.length}</span>
+              </div>
+              <div className="rows">
+                {overdue.map((t) => (
+                  <div className="row" key={t.id} onClick={() => onOpen(t)}>
+                    <Check done={t.done} onToggle={() => onToggle(t.id)} />
+                    <span className="row-title">{t.title}</span>
+                    <span className="row-tag is-high">{dayLabel(t.date, today)}</span>
+                  </div>
+                ))}
+              </div>
+            </section>
+          ) : null}
+
+          <section className="card is-grow">
+            <div className="card-head">
+              <span className="card-title">Anytime</span>
+              <span className="card-note">{anytime.length}</span>
+            </div>
+            <div className="rows is-scroll">
+              {anytime.length === 0 ? <p className="empty-line">No untimed tasks on this day.</p> : null}
+              {anytime.map((t) => (
+                <TaskRow key={t.id} task={t} clock={clock} now={now} onToggle={onToggle} onOpen={onOpen} selected={selectedId === t.id} />
+              ))}
+            </div>
+          </section>
+
           {isToday ? (
             <section className="card">
               <div className="card-head">
-                <span className="card-title">Morning routine</span>
-                <span className="card-sub mono">
+                <span className="card-title">Routine</span>
+                <span className="card-note">
                   {routineDone}/{routine.length}
                 </span>
               </div>
@@ -237,14 +248,12 @@ export default function DayView({
                     <Check done={r.doneDate === dateKey} onToggle={() => onToggleRoutine(r.id)} label="Toggle step" />
                     <span className="routine-label">{r.label}</span>
                     <button className="row-x" onClick={() => onRemoveRoutine(r.id)} aria-label="Remove step">
-                      <Icon name="close" size={10} />
+                      <Icon name="close" size={9} />
                     </button>
                   </div>
                 ))}
               </div>
-              {routine.length === 0 ? (
-                <p className="empty-hint">No steps yet. Add the first one below.</p>
-              ) : null}
+              {routine.length === 0 ? <p className="empty-line">No steps yet. Add the first one below.</p> : null}
               <form
                 className="routine-add"
                 onSubmit={(e) => {
@@ -256,36 +265,15 @@ export default function DayView({
               >
                 <input value={newStep} onChange={(e) => setNewStep(e.target.value)} placeholder="Add a step" aria-label="Add a routine step" />
                 <button className="icon-btn xs" type="submit" aria-label="Add step">
-                  <Icon name="plus" size={12} />
+                  <Icon name="plus" size={11} />
                 </button>
               </form>
             </section>
           ) : null}
 
-          <section className="card">
-            <div className="card-head">
-              <span className="card-title">{isToday ? 'Today at a glance' : 'This day'}</span>
-            </div>
-            <div className="stat-rows">
-              <div className="stat-row">
-                <span>Tasks</span>
-                <span className="mono">
-                  {stats.done}/{stats.total}
-                </span>
-              </div>
-              <div className="stat-row">
-                <span>High priority left</span>
-                <span className="mono">{stats.highLeft}</span>
-              </div>
-              <div className="stat-row">
-                <span>Timed blocks</span>
-                <span className="mono">{timed.length}</span>
-              </div>
-            </div>
-            <button className="ghost-btn wide" onClick={() => onAdd(dateKey)}>
-              <Icon name="plus" size={13} /> Add to this day
-            </button>
-          </section>
+          <button className="ghost-btn wide" onClick={() => onAdd(dateKey)}>
+            <Icon name="plus" size={12} /> Add to this day
+          </button>
         </aside>
       </div>
     </div>

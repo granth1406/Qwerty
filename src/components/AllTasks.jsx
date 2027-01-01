@@ -44,16 +44,6 @@ export default function AllTasks({ tasks, query, setQuery, filters, setFilters, 
 
   return (
     <div className="view tasks-view">
-      <header className="page-head">
-        <div>
-          <div className="eyebrow">Everything</div>
-          <h1 className="page-title">All tasks</h1>
-          <p className="lede">
-            {tasks.filter((t) => !t.done).length} open <span className="dot-sep">·</span> {tasks.filter((t) => t.done).length} done
-          </p>
-        </div>
-      </header>
-
       <div className="filter-bar">
         <div className="search">
           <Icon name="search" size={13} />
@@ -97,9 +87,12 @@ export default function AllTasks({ tasks, query, setQuery, filters, setFilters, 
       </div>
 
       {groups.length === 0 ? (
-        <EmptyState icon="search" title="Nothing matches" body="Try a different search or filter." />
+        <div className="task-scroll">
+          <EmptyState icon="search" title="Nothing matches" body="Try a different search or filter." />
+        </div>
       ) : (
-        <div className="task-groups">
+        <div className="task-scroll">
+          <div className="task-groups">
           {groups.map(([date, items]) => {
             const d = diffDays(date, today)
             return (
@@ -115,6 +108,7 @@ export default function AllTasks({ tasks, query, setQuery, filters, setFilters, 
               </section>
             )
           })}
+          </div>
         </div>
       )}
     </div>

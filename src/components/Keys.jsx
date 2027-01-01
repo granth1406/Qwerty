@@ -9,8 +9,6 @@ const ROWS = [
   ['0', 'Overview - the dashboard'],
   ['1 - 5', 'Today, Week, Month, Study, All tasks'],
   ['T', 'Jump to today'],
-  ['Shift + T', 'Next theme, applied instantly'],
-  ['Shift + G', 'Theme gallery - eleven themes, live previews'],
   ['left / right', 'Back or forward a day, week or month'],
   ['J / K', 'Move down or up the list'],
   ['Space', 'Tick the selected task off'],
@@ -31,7 +29,6 @@ const BOARD = [
     { cap: '4', sub: 'study', v: 'study' },
     { cap: '5', sub: 'all', v: 'tasks' },
     { cap: 'T', sub: 'jump' },
-    { cap: '⇧T', sub: 'theme' },
     { cap: 'N', sub: 'new' },
     { cap: 'F', sub: 'focus' },
     { cap: '/', sub: 'find' }
@@ -57,7 +54,7 @@ export default function Keys({ onClose, view }) {
             <div className="focus-title">Qwerty runs without a mouse</div>
             <p className="keys-lede">
               The lit key is the view you are in. Every key below works without a mouse. Press ? any time to bring this back,
-              Esc to close it. The command bar also takes <b>theme paper</b> - type a theme name and press Enter.
+              Esc to close it.
             </p>
           </div>
           <button className="icon-btn" onClick={onClose} aria-label="Close">

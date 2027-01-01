@@ -3,8 +3,8 @@ import Icon from './Icon.jsx'
 import { dayStats } from '../lib/model.mjs'
 import { todayKey } from '../lib/dates.mjs'
 
-// The rail is icons only: one column, the current view filled with the accent.
-// Every label lives in a tooltip and in the shortcut legend, so nothing is lost.
+// The rail is one column of icons with a small label under each, the current
+// view filled with the accent. The tooltip still carries the shortcut.
 const NAV = [
   { id: 'overview', label: 'Overview', key: '0', icon: 'chart' },
   { id: 'day', label: 'Today', key: '1', icon: 'sun' },
@@ -33,7 +33,8 @@ export default function Sidebar({ view, onView, tasks, settings, onSettings, onK
             aria-label={`${n.label} (${n.key})`}
             data-tip={`${n.label} · ${n.key}`}
           >
-            <Icon name={n.icon} size={17} />
+            <Icon name={n.icon} size={16} />
+            <span className="rail-lab">{n.label}</span>
             {n.id === 'day' && stats.open ? <span className="rail-badge">{stats.open}</span> : null}
           </button>
         ))}
@@ -42,9 +43,11 @@ export default function Sidebar({ view, onView, tasks, settings, onSettings, onK
       <div className="rail-foot">
         <button className="rail-btn" onClick={onKeys} aria-label="Keyboard shortcuts" data-tip="Shortcuts · ?">
           <span className="qmark">?</span>
+          <span className="rail-lab">Keys</span>
         </button>
         <button className="rail-btn" onClick={onSettings} aria-label="Settings" data-tip="Settings">
-          <Icon name="settings" size={17} />
+          <Icon name="settings" size={16} />
+          <span className="rail-lab">Settings</span>
         </button>
       </div>
     </aside>

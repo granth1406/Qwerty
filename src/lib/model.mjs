@@ -1,13 +1,12 @@
 import { addDays, addMonths, fromKey, toKey, weekdayIndex } from './dates.mjs'
 import { normalizeSubjects } from './subjects.mjs'
-import { DEFAULT_THEME, themeIds } from './themes.mjs'
 import { defaultProfile, normalizeCurriculum, normalizeProfile, normalizeResults, normalizeTargetExam } from './academics.mjs'
 
 export const CATEGORIES = [
-  { name: 'Study', color: '#7fb2f0' },
-  { name: 'Code', color: '#9c8cf5' },
-  { name: 'College', color: '#57c99a' },
-  { name: 'Health', color: '#f27c7c' },
+  { name: 'Study', color: '#4F8DF7' },
+  { name: 'Code', color: '#A57BF5' },
+  { name: 'College', color: '#37D399' },
+  { name: 'Health', color: '#FF6FA5' },
   { name: 'Personal', color: '#e8b45c' }
 ]
 
@@ -126,8 +125,7 @@ export function defaultState() {
       clock: '12',
       weekStart: 1,
       focusMinutes: 25,
-      seenKeys: false,
-      theme: DEFAULT_THEME
+      seenKeys: false
     },
     fired: [],
     createdAt: nowIso()
@@ -158,7 +156,6 @@ export function normalizeState(raw) {
   if (!['12', '24'].includes(String(settings.clock))) settings.clock = '12'
   if (![0, 1].includes(Number(settings.weekStart))) settings.weekStart = 1
   if (!Number.isFinite(Number(settings.focusMinutes)) || Number(settings.focusMinutes) < 5) settings.focusMinutes = 25
-  if (typeof settings.theme !== 'string' || !themeIds().includes(settings.theme)) settings.theme = DEFAULT_THEME
   const fired = Array.isArray(raw.fired) ? raw.fired.filter((k) => typeof k === 'string').slice(-500) : []
   // v2 kept one flat subject list; it becomes the list for the semester it was written for.
   const legacy = Array.isArray(raw.subjects) ? normalizeSubjects(raw.subjects, []) : null

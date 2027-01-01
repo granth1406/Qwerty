@@ -9,9 +9,9 @@ export const GRADE_SCALE = 'O=10 · A+=9 · A=8 · B+=7 · B=6'
 // Subject colours are identity, not decoration: a fixed palette, chosen by a
 // stable hash so a subject keeps its colour when it is renamed or reordered.
 export const SUBJECT_PALETTE = [
-  '#7fb2f0', '#57c99a', '#9c8cf5', '#e8b45c',
-  '#f27c7c', '#7fd6ce', '#a8a2b8', '#d79be8',
-  '#8fbf6a', '#e0a06a'
+  '#F4512C', '#4F8DF7', '#37D399', '#A57BF5',
+  '#F5B22B', '#2FC7C0', '#FF6FA5', '#7C8CF8',
+  '#63C46B', '#F08A3C'
 ]
 
 export function colorFor(key) {
