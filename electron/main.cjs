@@ -24,6 +24,14 @@ if (!gotLock) {
   })
 }
 
+/* The window and taskbar icon. In a packaged build electron-builder copies the
+   ico into resources; in dev it is read straight from build/. */
+function appIcon() {
+  const packed = path.join(process.resourcesPath || '', 'icon.ico')
+  if (app.isPackaged && require('fs').existsSync(packed)) return packed
+  return path.join(__dirname, '..', 'build', 'icon.ico')
+}
+
 function createWindow() {
   win = new BrowserWindow({
     width: 1220,
@@ -32,7 +40,8 @@ function createWindow() {
     minHeight: 600,
     show: false,
     frame: false,
-    backgroundColor: '#0a0b0d',
+    backgroundColor: '#08080A',
+    icon: appIcon(),
     title: 'Qwerty',
     autoHideMenuBar: true,
     webPreferences: {
@@ -41,12 +50,24 @@ function createWindow() {
       nodeIntegration: false,
       sandbox: true,
       spellcheck: true,
-      webviewTag: false
+      webviewTag: false,
+      // Pinch and Ctrl+wheel zoom are the usual reason a desktop window ends
+      // up rendering at a fractional scale, which is what looks soft.
+      zoomFactor: 1
     }
   })
 
   const indexFile = path.join(__dirname, '..', 'dist', 'index.html')
   win.loadFile(indexFile)
+
+  // The UI is drawn for 100% and scaled by Windows: keep the web contents at
+  // 1:1 and refuse the zoom shortcuts, so text can never land between pixels.
+  win.webContents.setVisualZoomLevelLimits(1, 1)
+  win.webContents.on('did-finish-load', () => win.webContents.setZoomFactor(1))
+  win.webContents.on('before-input-event', (event, input) => {
+    if (!input.control || input.type !== 'keyDown') return
+    if (['+', '=', '-', '_', '0'].includes(input.key)) event.preventDefault()
+  })
 
   win.once('ready-to-show', () => {
     win.show()

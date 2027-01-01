@@ -24,10 +24,13 @@ export default function StudyView({
   onDeleteSubject,
   projects = [],
   onAddProject,
+  onSetExamPeriod,
   onRemoveProject,
   onScan
 }) {
   const [newProject, setNewProject] = useState('')
+  const [examForm, setExamForm] = useState(null)
+  const [periodForm, setPeriodForm] = useState(null)
   const today = todayKey(now)
   const clock = state.settings.clock
   const totals = focusTotals(state.sessions, today)
@@ -37,8 +40,9 @@ export default function StudyView({
   const blocks = useMemo(() => suggestBlocks(subjects, tasks, today, 4, factors), [subjects, tasks, today, factors])
   const isSchool = state.profile.level === 'school'
 
+  const examEntries = sortTasks(tasks.filter((t) => t.kind === 'exam')).map((t) => ({ ...t, days: diffDays(t.date, today) }))
   const exams = subjects
-    .filter((s) => s.exam)
+    .filter((s) => s.exam && !examEntries.some((t) => t.date === s.exam && String(t.subject || '').toLowerCase() === String(s.name || '').toLowerCase()))
     .sort((a, b) => (a.exam < b.exam ? -1 : 1))
     .map((s) => ({ ...s, days: diffDays(s.exam, today) }))
 
@@ -126,11 +130,132 @@ export default function StudyView({
         <section className="card">
           <div className="card-head">
             <span className="card-title">Exams</span>
-            <span className="card-note">{exams.length + (targetExam && targetExam.date ? 1 : 0)}</span>
+            <div>
+              <span className="card-note">{examEntries.length + exams.length + (targetExam && targetExam.date ? 1 : 0)}</span>
+              <button
+                className="icon-btn xs"
+                onClick={() => {
+                  setPeriodForm(null)
+                  setExamForm((f) => (f ? null : { name: '', date: today, time: '' }))
+                }}
+                aria-label="Add exam"
+                title="Add one exam"
+              >
+                <Icon name="plus" size={11} />
+              </button>
+              <button
+                className="icon-btn xs"
+                onClick={() => {
+                  setExamForm(null)
+                  setPeriodForm((f) =>
+                    f ? null : { name: (targetExam && targetExam.name) || 'Semester exams', date: (targetExam && targetExam.date) || today, endDate: (targetExam && targetExam.endDate) || '' }
+                  )
+                }}
+                aria-label="Add exam period"
+                title="Add an exam period (first and last date)"
+              >
+                <Icon name="calendar" size={11} />
+              </button>
+            </div>
           </div>
+
+          {examForm ? (
+            <form
+              className="exam-add"
+              onSubmit={(e) => {
+                e.preventDefault()
+                const name = examForm.name.trim() || 'Exam'
+                onAddTask({
+                  title: name,
+                  date: /^\d{4}-\d{2}-\d{2}$/.test(examForm.date) ? examForm.date : today,
+                  time: /^\d{2}:\d{2}$/.test(examForm.time) ? examForm.time : null,
+                  duration: 120,
+                  kind: 'exam',
+                  category: 'College',
+                  priority: 'high'
+                })
+                setExamForm(null)
+              }}
+            >
+              <input
+                value={examForm.name}
+                onChange={(e) => setExamForm((f) => ({ ...f, name: e.target.value }))}
+                placeholder="Exam name"
+                aria-label="Exam name"
+                autoFocus
+              />
+              <div className="exam-add-row">
+                <input type="date" value={examForm.date} onChange={(e) => setExamForm((f) => ({ ...f, date: e.target.value }))} aria-label="Exam date" />
+                <input type="time" value={examForm.time} onChange={(e) => setExamForm((f) => ({ ...f, time: e.target.value }))} aria-label="Exam time" />
+                <button className="primary-btn sm" type="submit">
+                  Add
+                </button>
+                <button className="ghost-btn sm" type="button" onClick={() => setExamForm(null)}>
+                  Cancel
+                </button>
+              </div>
+            </form>
+          ) : null}
+
+          {periodForm ? (
+            <form
+              className="exam-add"
+              onSubmit={(e) => {
+                e.preventDefault()
+                if (!onSetExamPeriod) return
+                const start = /^\d{4}-\d{2}-\d{2}$/.test(periodForm.date) ? periodForm.date : today
+                const end = /^\d{4}-\d{2}-\d{2}$/.test(periodForm.endDate) ? periodForm.endDate : start
+                onSetExamPeriod({ name: periodForm.name.trim() || 'Exams', date: start, endDate: end >= start ? end : start })
+                setPeriodForm(null)
+              }}
+            >
+              <input
+                value={periodForm.name}
+                onChange={(e) => setPeriodForm((f) => ({ ...f, name: e.target.value }))}
+                placeholder="Exam period name"
+                aria-label="Exam period name"
+                autoFocus
+              />
+              <div className="exam-add-row">
+                <input type="date" value={periodForm.date} onChange={(e) => setPeriodForm((f) => ({ ...f, date: e.target.value }))} aria-label="First exam date" />
+                <input type="date" value={periodForm.endDate} onChange={(e) => setPeriodForm((f) => ({ ...f, endDate: e.target.value }))} aria-label="Last exam date" />
+                <button className="primary-btn sm" type="submit">
+                  Save
+                </button>
+                <button className="ghost-btn sm" type="button" onClick={() => setPeriodForm(null)}>
+                  Cancel
+                </button>
+              </div>
+            </form>
+          ) : null}
+
           <div className="exam-list">
+            {examEntries.map((t) => (
+              <button className="exam-line is-entry" key={t.id} onClick={() => onOpen(t)} title={`${t.title} · open`}>
+                <span className={'exam-days' + (t.days < 0 ? ' is-past' : t.days <= 2 ? ' is-soon' : '')}>
+                  {t.days < 0 ? '—' : t.days}
+                </span>
+                <span className="exam-name">
+                  {t.title}
+                  <span className="exam-when" style={{ display: 'block' }}>
+                    {fromKey(t.date).getDate()} {monthName(t.date)}
+                    {t.time ? ` · ${fmtTime(t.time, clock)}` : ' · time not set'}
+                    {t.subject ? ` · ${t.subject}` : ''}
+                  </span>
+                </span>
+                <span className="exam-when">{t.days < 0 ? 'done' : t.days === 0 ? 'today' : 'days'}</span>
+              </button>
+            ))}
+
             {targetExam && targetExam.date ? (
-              <div className="exam-line">
+              <button
+                className="exam-line is-period"
+                onClick={() => {
+                  setExamForm(null)
+                  setPeriodForm({ name: targetExam.name || '', date: targetExam.date, endDate: targetExam.endDate || '' })
+                }}
+                title="Edit the exam period"
+              >
                 <span className={'exam-days' + (examPast ? ' is-past' : examDays !== null && examDays <= 2 ? ' is-soon' : '')}>
                   {examPast ? '—' : examRunning ? examEndDays : examDays}
                 </span>
@@ -144,7 +269,7 @@ export default function StudyView({
                   </span>
                 </span>
                 <span className="exam-when">{examPast ? 'done' : examRunning ? 'running' : 'days'}</span>
-              </div>
+              </button>
             ) : null}
 
             {exams.map((s) => (
@@ -163,8 +288,17 @@ export default function StudyView({
               </button>
             ))}
 
-            {!exams.length && !(targetExam && targetExam.date) ? (
-              <EmptyState icon="calendar" title="No exam dates yet" body="Add a date to a subject, or set the exam you are preparing for in Settings." />
+            {!examEntries.length && !exams.length && !(targetExam && targetExam.date) ? (
+              <EmptyState
+                icon="calendar"
+                title="No exams yet"
+                body="Add each exam on its own: name, date and time. It shows on the day, week and month views."
+                action={
+                  <button className="ghost-btn sm" onClick={() => setExamForm({ name: '', date: today, time: '' })}>
+                    Add an exam
+                  </button>
+                }
+              />
             ) : null}
           </div>
         </section>

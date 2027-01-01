@@ -20,14 +20,14 @@ export function Check({ done, onToggle, label = 'Mark done' }) {
   )
 }
 
-const KIND_ICON = { class: 'calendar', assignment: 'flag', study: 'clock', task: null }
+const KIND_ICON = { class: 'calendar', assignment: 'flag', study: 'clock', exam: 'book', task: null }
 
 export function TaskRow({ task, clock = '12', now, onToggle, onOpen, dense = false, selected = false }) {
   const overdue = isOverdue(task, now)
   const prio = priorityMeta(task.priority)
   return (
     <div
-      className={'task' + (task.done ? ' is-done' : '') + (overdue ? ' is-overdue' : '') + (dense ? ' is-dense' : '') + (selected ? ' is-selected' : '')}
+      className={'task' + (task.done ? ' is-done' : '') + (overdue ? ' is-overdue' : '') + (dense ? ' is-dense' : '') + (selected ? ' is-selected' : '') + (task.kind === 'exam' ? ' is-exam' : '')}
       data-task-id={task.id}
       role="button"
       tabIndex={0}
@@ -78,7 +78,7 @@ export function TaskChip({ task, clock = '12', onToggle, onOpen, now, selected =
   const overdue = isOverdue(task, now)
   return (
     <div
-      className={'chip' + (task.done ? ' is-done' : '') + (overdue ? ' is-overdue' : '') + (selected ? ' is-selected' : '')}
+      className={'chip' + (task.done ? ' is-done' : '') + (overdue ? ' is-overdue' : '') + (selected ? ' is-selected' : '') + (task.kind === 'exam' ? ' is-exam' : '')}
       data-task-id={task.id}
       role="button"
       tabIndex={0}

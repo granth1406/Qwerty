@@ -59,6 +59,7 @@ export function makeTask(partial = {}) {
     done: false,
     doneAt: null,
     recurrence: null,
+    kind: 'task',
     remind: null,
     seriesId: null,
     sample: false,
@@ -69,6 +70,7 @@ export function makeTask(partial = {}) {
   if (!DATE_RE.test(String(merged.date))) merged.date = t.date
   if (merged.time && !TIME_RE.test(String(merged.time))) merged.time = null
   if (!['high', 'medium', 'low'].includes(merged.priority)) merged.priority = 'medium'
+  if (!['task', 'study', 'assignment', 'class', 'exam'].includes(String(merged.kind))) merged.kind = 'task'
   merged.title = String(merged.title || 'Untitled').slice(0, 240)
   merged.notes = String(merged.notes || '')
   merged.category = String(merged.category || 'Personal').slice(0, 40)
@@ -88,6 +90,7 @@ export function normalizeTask(raw) {
     duration: Number.isFinite(Number(raw.duration)) && Number(raw.duration) > 0 ? Number(raw.duration) : null,
     priority: raw.priority,
     category: raw.category,
+    kind: raw.kind,
     done: raw.done,
     doneAt: raw.doneAt || null,
     recurrence:

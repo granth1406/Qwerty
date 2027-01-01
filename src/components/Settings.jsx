@@ -74,8 +74,8 @@ export default function Settings({
             />
           </label>
           <label className="field">
-            <span>Focus length (min)</span>
-            <input type="number" step="5" min="5" max="180" value={s.focusMinutes} onChange={(e) => onChange({ focusMinutes: Number(e.target.value) })} />
+            <span>Default focus length (min)</span>
+            <input type="number" step="1" min="5" max="600" value={s.focusMinutes} onChange={(e) => onChange({ focusMinutes: Number(e.target.value) })} />
           </label>
         </div>
 

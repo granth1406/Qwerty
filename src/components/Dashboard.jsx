@@ -58,20 +58,15 @@ export default function Dashboard({
 
   /* this week, Monday first, for the activity bars */
   const week = useMemo(() => weekDays(today, state.settings.weekStart), [today, state.settings.weekStart])
-  const monday = useMemo(() => {
-    const dow = fromKey(today).getDay()
-    return addDays(today, dow === 0 ? -6 : 1 - dow)
-  }, [today])
-  const monToFri = useMemo(() => Array.from({ length: 5 }, (_, i) => addDays(monday, i)), [monday])
-
   const activity = useMemo(() => {
     const minutesOn = (d) =>
       (state.sessions || []).filter((s) => String(s.endedAt || '').slice(0, 10) === d).reduce((a, s) => a + (Number(s.minutes) || 0), 0)
-    const days = monToFri.map((d) => ({ day: d, minutes: minutesOn(d) }))
-    const week = days.reduce((a, d) => a + d.minutes, 0)
-    const lastWeek = monToFri.reduce((a, d) => a + minutesOn(addDays(d, -7)), 0)
-    return { days, week, lastWeek, max: Math.max(60, ...days.map((d) => d.minutes)) }
-  }, [state.sessions, monToFri])
+    /* every day of the week, weekends included */
+    const days = week.map((d) => ({ day: d, minutes: minutesOn(d) }))
+    const total = days.reduce((a, d) => a + d.minutes, 0)
+    const lastWeek = week.reduce((a, d) => a + minutesOn(addDays(d, -7)), 0)
+    return { days, week: total, lastWeek, max: Math.max(60, ...days.map((d) => d.minutes)) }
+  }, [state.sessions, week])
 
   /* the split of focus minutes by subject, last seven days */
   const split = useMemo(() => {
@@ -122,7 +117,7 @@ export default function Dashboard({
       .slice(0, 3)
   }, [subjects, tasks, today])
 
-  /* the week strip at the bottom: five day columns, or coarser spans */
+  /* the week strip at the bottom: seven day columns, or coarser spans */
   const [span, setSpan] = useState('Week')
   const [filter, setFilter] = useState('All')
   const filterNames = useMemo(() => {
@@ -134,7 +129,7 @@ export default function Dashboard({
   const groups = useMemo(() => {
     const monthOf = (d) => String(d).slice(0, 7)
     if (span === 'Day') return [{ key: today, label: 'Today', sub: dayLabel(today, today), days: [today] }]
-    if (span === 'Week') return monToFri.map((d) => ({ key: d, label: weekdayShort(d), sub: String(fromKey(d).getDate()), days: [d], today: d === today }))
+    if (span === 'Week') return week.map((d) => ({ key: d, label: weekdayShort(d), sub: String(fromKey(d).getDate()), days: [d], today: d === today }))
     if (span === 'Month') {
       const first = `${monthOf(today)}-01`
       const out = []
@@ -153,7 +148,7 @@ export default function Dashboard({
       days: null,
       quarter: i
     }))
-  }, [span, today, week, monToFri])
+  }, [span, today, week])
 
   const cardsFor = (g) => {
     if (g.quarter === undefined) {
@@ -168,7 +163,7 @@ export default function Dashboard({
   }
 
   const lastWeekPct = activity.lastWeek ? Math.round(((activity.week - activity.lastWeek) / activity.lastWeek) * 100) : null
-  const weekGoal = limit * 5
+  const weekGoal = limit * 7
   const weekPct = weekGoal ? Math.min(100, Math.round((activity.week / weekGoal) * 100)) : 0
 
   return (
@@ -323,7 +318,7 @@ export default function Dashboard({
                 const d = diffDays(u.at, today)
                 return (
                   <button className="ov-rem" key={u.id} onClick={() => (u.kind === 'task' ? onOpen(u.task) : onEditSubject(u.subject))}>
-                    <span className="ov-rem-time mono">{u.time ? fmtTime(u.time, clock) : d === 0 ? 'today' : d === 1 ? 'tmrw' : dayLabel(u.at, today)}</span>
+                    <span className="ov-rem-time mono">{u.time ? fmtTime(u.time, clock) : d === 0 ? 'today' : d === 1 ? 'tmrw' : d < 7 ? `${weekdayShort(u.at)} ${fromKey(u.at).getDate()}` : dayLabel(u.at, today)}</span>
                     <span className="ov-rem-body">
                       <b>{u.title}</b>
                       <em>{u.kind === 'exam' ? 'Exam' : u.sub}</em>

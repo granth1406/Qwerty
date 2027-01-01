@@ -3,17 +3,24 @@ import Icon from './Icon.jsx'
 import { fmtDuration, pad } from '../lib/dates.mjs'
 
 const PRESETS = [15, 25, 50, 90]
+// Any length the person types, inside what the model will keep.
+const MIN_LEN = 5
+const MAX_LEN = 600
+const clampLen = (n) => Math.max(MIN_LEN, Math.min(MAX_LEN, Math.round(Number(n) || MIN_LEN)))
 
-export default function FocusTimer({ subjects, projects, settings, preset, onComplete, onClose }) {
+export default function FocusTimer({ subjects, projects, settings, preset, onComplete, onSetLength, onClose }) {
   const startSubject = preset && !preset.project ? preset.name || '' : ''
   const startProject = preset && preset.project ? preset.name || '' : ''
-  const [minutes, setMinutes] = useState(settings.focusMinutes || 25)
-  const [remaining, setRemaining] = useState((settings.focusMinutes || 25) * 60)
+  const startLen = clampLen(settings.focusMinutes || 25)
+  const [minutes, setMinutes] = useState(startLen)
+  const [draft, setDraft] = useState(String(startLen))
+  const [remaining, setRemaining] = useState(startLen * 60)
   const [running, setRunning] = useState(false)
   const [subject, setSubject] = useState(startSubject)
   const [project, setProject] = useState(startProject)
   const [done, setDone] = useState(false)
   const firedRef = useRef(false)
+  const inputRef = useRef(null)
 
   useEffect(() => {
     setRemaining(minutes * 60)
@@ -36,6 +43,34 @@ export default function FocusTimer({ subjects, projects, settings, preset, onCom
     onComplete({ minutes, subject: subject || null, project: project || null })
   }, [remaining])
 
+  // The one place a length is chosen. Presets are a shortcut for a single
+  // session; a typed length is also remembered as the default for next time.
+  const setLength = (n, remember) => {
+    const v = clampLen(n)
+    setMinutes(v)
+    setDraft(String(v))
+    if (remember && onSetLength) onSetLength(v)
+  }
+  // Read the field itself rather than the last render's state: a commit that
+  // lands in the same tick as the keystroke still sees what was typed.
+  const liveDraft = (el) => {
+    const raw = el && 'value' in el ? String(el.value) : String(draft)
+    return raw
+  }
+  const commitDraft = (e) => {
+    const raw = liveDraft(e && e.currentTarget).trim()
+    if (raw === '' || !Number.isFinite(Number(raw))) {
+      setDraft(String(minutes))
+      return
+    }
+    setLength(Number(raw), true)
+  }
+  const nudge = (delta) => {
+    const raw = liveDraft(inputRef.current).trim()
+    const base = raw !== '' && Number.isFinite(Number(raw)) ? Number(raw) : minutes
+    setLength(base + delta, true)
+  }
+
   const pct = useMemo(() => {
     const total = minutes * 60
     return total ? Math.min(100, ((total - remaining) / total) * 100) : 0
@@ -46,6 +81,7 @@ export default function FocusTimer({ subjects, projects, settings, preset, onCom
   const r = 84
   const c = 2 * Math.PI * r
   const ticks = Array.from({ length: 60 }, (_, i) => i)
+  const isCustom = !PRESETS.includes(minutes)
 
   return (
     <div className="overlay" onClick={onClose}>
@@ -131,10 +167,39 @@ export default function FocusTimer({ subjects, projects, settings, preset, onCom
 
         <div className="preset-row">
           {PRESETS.map((p) => (
-            <button key={p} className={'preset' + (minutes === p ? ' is-active' : '')} onClick={() => setMinutes(p)}>
+            <button key={p} className={'preset' + (minutes === p ? ' is-active' : '')} onClick={() => setLength(p, false)}>
               {fmtDuration(p)}
             </button>
           ))}
+          <div className={'preset-custom' + (isCustom ? ' is-active' : '')}>
+            <button className="step-btn" onClick={() => nudge(-5)} aria-label="Five minutes less" title="-5 min">
+              −
+            </button>
+            <input
+              type="number"
+              inputMode="numeric"
+              min={MIN_LEN}
+              max={MAX_LEN}
+              step="1"
+              ref={inputRef}
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              onBlur={commitDraft}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault()
+                  commitDraft(e)
+                  e.currentTarget.blur()
+                }
+              }}
+              aria-label="Session length in minutes"
+              title={`Any length from ${MIN_LEN} to ${MAX_LEN} minutes`}
+            />
+            <span className="preset-custom-unit">min</span>
+            <button className="step-btn" onClick={() => nudge(5)} aria-label="Five minutes more" title="+5 min">
+              +
+            </button>
+          </div>
         </div>
 
         <div className="focus-actions">
@@ -153,7 +218,9 @@ export default function FocusTimer({ subjects, projects, settings, preset, onCom
             Reset
           </button>
         </div>
-        <p className="focus-note">Sessions count toward your streak and the time per subject. A desktop notification fires when it ends.</p>
+        <p className="focus-note">
+          Presets are a shortcut. Type any length and press Enter: it becomes your default, and Settings keeps it.
+        </p>
       </div>
     </div>
   )

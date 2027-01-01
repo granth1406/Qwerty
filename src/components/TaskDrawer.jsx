@@ -6,7 +6,8 @@ const KINDS = [
   { id: 'task', label: 'Task' },
   { id: 'study', label: 'Study' },
   { id: 'assignment', label: 'Deadline' },
-  { id: 'class', label: 'Class' }
+  { id: 'class', label: 'Class' },
+  { id: 'exam', label: 'Exam' }
 ]
 const REMIND_OPTIONS = [
   { v: '', label: 'Default' },

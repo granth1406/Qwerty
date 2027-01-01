@@ -2,6 +2,7 @@ import React from 'react'
 import Icon from './Icon.jsx'
 import { dayStats } from '../lib/model.mjs'
 import { todayKey } from '../lib/dates.mjs'
+import checkMark from '../assets/check-mark.svg'
 
 // The rail is one column of icons with a small label under each, the current
 // view filled with the accent. The tooltip still carries the shortcut.
@@ -20,7 +21,7 @@ export default function Sidebar({ view, onView, tasks, settings, onSettings, onK
   return (
     <aside className="rail">
       <div className="brand">
-        <span className="brand-mark">Q</span>
+        <img className="brand-mark" src={checkMark} alt="Qwerty" width="34" height="34" />
       </div>
 
       <nav className="nav" aria-label="Views">

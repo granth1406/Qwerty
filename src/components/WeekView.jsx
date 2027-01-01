@@ -1,6 +1,8 @@
 import React, { useMemo } from 'react'
 import { TaskChip } from './TaskItem.jsx'
 import { sortTasks } from '../lib/model.mjs'
+import { subjectColor } from '../lib/subjects.mjs'
+import { examRangeOn } from '../lib/exams.mjs'
 import { fromKey, pad, todayKey, weekDays, weekdayShort } from '../lib/dates.mjs'
 
 function tint(hex, alpha) {
@@ -26,7 +28,7 @@ const minutesOf = (time) => {
 // The week as a timetable: hours down the side, one column per day, blocks
 // placed at their real time and coloured by subject. Untimed work sits under
 // the grid so it never hides.
-export default function WeekView({ dateKey, tasks, subjects = [], settings, now, onOpen, onToggle, onAdd, selectedId }) {
+export default function WeekView({ dateKey, tasks, subjects = [], settings, now, onOpen, onToggle, onAdd, selectedId, targetExam = null }) {
   const today = todayKey(now)
   const days = weekDays(dateKey, settings.weekStart)
 
@@ -60,6 +62,12 @@ export default function WeekView({ dateKey, tasks, subjects = [], settings, now,
             const withTime = dayTasks.filter((t) => t.time)
             const anytime = dayTasks.filter((t) => !t.time)
             const isToday = d === today
+            /* exams dated on this day, from the subject list and from exam
+               entries that are not already on the day as a task */
+            const period = examRangeOn(targetExam, d)
+            const dayExams = subjects.filter(
+              (s) => s.exam === d && !dayTasks.some((t) => t.kind === 'exam' && String(t.subject || '').toLowerCase() === String(s.name || '').toLowerCase())
+            )
 
             /* stack overlapping blocks side by side instead of on top */
             const placed = []
@@ -79,6 +87,24 @@ export default function WeekView({ dateKey, tasks, subjects = [], settings, now,
                   <span className="n">{dayTasks.length || ''}</span>
                 </div>
 
+                {dayExams.length || period ? (
+                  <div className="wtl-exams">
+                    {period ? (
+                      <span className="wtl-exam is-period" title={`${period.name} · ${period.day} of ${period.total}`}>
+                        <span className="wtl-exam-t">
+                          {period.name} {period.total > 1 ? `${period.day}/${period.total}` : ''}
+                        </span>
+                      </span>
+                    ) : null}
+                    {dayExams.map((s) => (
+                      <span className="wtl-exam" key={s.id} title={`${s.name} exam`}>
+                        <i style={{ background: subjectColor(s) }} />
+                        <span className="wtl-exam-t">{s.name} exam</span>
+                      </span>
+                    ))}
+                  </div>
+                ) : null}
+
                 <div className="wtl-track" style={{ '--hr': `${100 / span}%` }}>
                   {placed.map(({ t, start, end, lane }) => {
                     const top = ((start - startHour * 60) / (span * 60)) * 100
@@ -86,7 +112,7 @@ export default function WeekView({ dateKey, tasks, subjects = [], settings, now,
                     const c = colorOf(t)
                     return (
                       <button
-                        className={'wtl-block' + (t.done ? ' is-done' : '') + (end - start <= 45 ? ' is-short' : '') + (selectedId === t.id ? ' is-selected' : '')}
+                        className={'wtl-block' + (t.done ? ' is-done' : '') + (end - start <= 45 ? ' is-short' : '') + (selectedId === t.id ? ' is-selected' : '') + (t.kind === 'exam' ? ' is-exam' : '')}
                         key={t.id}
                         data-task-id={t.id}
                         onClick={() => onOpen(t)}
@@ -110,9 +136,12 @@ export default function WeekView({ dateKey, tasks, subjects = [], settings, now,
 
                 {anytime.length ? (
                   <div className="wtl-anytime">
-                    {anytime.map((t) => (
-                      <TaskChip key={t.id} task={t} clock={settings.clock} now={now} onToggle={onToggle} onOpen={onOpen} selected={selectedId === t.id} />
-                    ))}
+                    <div className="wtl-anytime-head">{anytime.length} untimed</div>
+                    <div className="wtl-anytime-list">
+                      {anytime.map((t) => (
+                        <TaskChip key={t.id} task={t} clock={settings.clock} now={now} onToggle={onToggle} onOpen={onOpen} selected={selectedId === t.id} />
+                      ))}
+                    </div>
                   </div>
                 ) : null}
               </div>

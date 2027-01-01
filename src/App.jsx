@@ -10,6 +10,8 @@ import AllTasks from './components/AllTasks.jsx'
 import TaskDrawer from './components/TaskDrawer.jsx'
 import FocusTimer from './components/FocusTimer.jsx'
 import Settings from './components/Settings.jsx'
+import checkMark from './assets/check-mark.svg'
+import checkWordmark from './assets/check-wordmark.svg'
 import Keys from './components/Keys.jsx'
 import Toast from './components/Toast.jsx'
 import Setup from './components/Setup.jsx'
@@ -561,8 +563,8 @@ export default function App() {
   if (!state) {
     return (
       <div className="boot">
-        <span className="brand-mark">Q</span>
-        <span className="boot-word">Qwerty</span>
+        <img className="brand-mark" src={checkMark} alt="Qwerty" width="44" height="44" />
+        <img className="boot-word" src={checkWordmark} alt="Qwerty" height="18" />
       </div>
     )
   }
@@ -637,6 +639,7 @@ export default function App() {
               onRemoveRoutine={removeRoutine}
               onFocus={(t) => setFocus({ preset: t && t.subject ? { name: t.subject } : null })}
               onStudy={(s) => setFocus({ preset: { name: s.name } })}
+              targetExam={state.targetExam}
               selectedId={sel}
             />
           ) : null}
@@ -652,6 +655,7 @@ export default function App() {
               onAdd={(date) => setDrawer({ date })}
               selectedId={sel}
               subjects={subjects}
+              targetExam={state.targetExam}
             />
           ) : null}
 
@@ -669,6 +673,7 @@ export default function App() {
               onAdd={(date) => setDrawer({ date })}
               selectedId={sel}
               subjects={subjects}
+              targetExam={state.targetExam}
             />
           ) : null}
 
@@ -692,6 +697,9 @@ export default function App() {
               onAddProject={addProject}
               onRemoveProject={removeProject}
               onScan={() => setScanOpen(true)}
+              onSetExamPeriod={(patch) =>
+                setState((st) => (st ? { ...st, targetExam: { ...st.targetExam, ...patch } } : st))
+              }
               onAddBlock={(b) => {
                 const task = addTask({
                   title: `${b.subject} study block`,
@@ -746,6 +754,7 @@ export default function App() {
           projects={state.projects}
           settings={state.settings}
           preset={focus.preset}
+          onSetLength={(n) => setState((st) => (st ? { ...st, settings: { ...st.settings, focusMinutes: n } } : st))}
           onComplete={completeFocus}
           onClose={() => setFocus(null)}
         />

@@ -11,32 +11,32 @@
 const tokens = {
   /* surfaces */
   'bg': '#08080A',
-  'case': '#0E0E11',
-  'panel': '#141417',
-  'panel-2': '#1B1B20',
-  'panel-3': '#26262C',
-  'app-bg': 'radial-gradient(1100px 620px at 6% -16%, rgba(244, 81, 44, 0.10) 0%, transparent 60%), radial-gradient(820px 520px at 98% 0%, rgba(91, 124, 250, 0.07) 0%, transparent 58%), #08080A',
+  'case': '#101014',
+  'panel': '#1A1A1F',
+  'panel-2': '#212127',
+  'panel-3': '#2C2C34',
+  'app-bg': 'radial-gradient(1100px 620px at 6% -16%, rgba(244, 81, 44, 0.07) 0%, transparent 60%), radial-gradient(820px 520px at 98% 0%, rgba(91, 124, 250, 0.05) 0%, transparent 58%), #08080A',
   'rail-bg': 'linear-gradient(180deg, #0C0C0F 0%, #08080A 100%)',
-  'topbar-bg': 'rgba(8, 8, 10, 0.92)',
-  'card-bg': '#131316',
-  'hover': '#1A1A1F',
-  'active': '#232329',
+  'topbar-bg': '#0A0A0C',
+  'card-bg': '#18181C',
+  'hover': '#202027',
+  'active': '#2A2A32',
   'scrim': 'rgba(3, 3, 5, 0.76)',
-  'scroll': '#2C2C33',
-  'scroll-hover': '#3E3E48',
+  'scroll': '#3A3A44',
+  'scroll-hover': '#4C4C58',
 
   /* lines */
-  'line': '#1E1E23',
-  'line-2': '#2A2A31',
-  'line-3': '#3A3A44',
+  'line': '#32323C',
+  'line-2': '#45454F',
+  'line-3': '#5A5A66',
   'divider': '1px solid var(--line)',
 
   /* ink ramp */
   'ink-0': '#FAF7F3',
   'ink': '#E6E2DC',
-  'ink-2': '#A7A39C',
-  'ink-3': '#7B7770',
-  'ink-4': '#575450',
+  'ink-2': '#BEBAB3',
+  'ink-3': '#9E998F',
+  'ink-4': '#7C7770',
 
   /* one accent: warm orange, the timer and the active state */
   'accent': '#F4512C',
@@ -77,18 +77,18 @@ const tokens = {
   'focus-ring': '#F4512C',
 
   /* the key: face, edge, wall, press */
-  'key-face': '#16161A',
-  'key-edge': '#23232A',
-  'key-edge-2': '#2C2C34',
-  'key-inset': 'inset 0 1px 0 rgba(255, 255, 255, 0.04)',
-  'key-wall': '0 1px 0 rgba(0, 0, 0, 0.5)',
+  'key-face': '#1B1B21',
+  'key-edge': '#30303A',
+  'key-edge-2': '#3A3A46',
+  'key-inset': 'inset 0 1px 0 rgba(255, 255, 255, 0.07)',
+  'key-wall': '0 1px 0 rgba(0, 0, 0, 0.65)',
   'key-press': 'translateY(1px)',
 
   /* depth */
-  'shadow-card': 'inset 0 1px 0 rgba(255, 255, 255, 0.03)',
-  'shadow-pop': '0 18px 44px rgba(0, 0, 0, 0.62)',
-  'shadow-drawer': '-20px 0 60px rgba(0, 0, 0, 0.58)',
-  'shadow-toast': '0 14px 34px rgba(0, 0, 0, 0.62)',
+  'shadow-card': 'inset 0 1px 0 rgba(255, 255, 255, 0.06)',
+  'shadow-pop': '0 14px 30px rgba(0, 0, 0, 0.72), 0 2px 6px rgba(0, 0, 0, 0.55)',
+  'shadow-drawer': '-16px 0 40px rgba(0, 0, 0, 0.7), -2px 0 8px rgba(0, 0, 0, 0.5)',
+  'shadow-toast': '0 10px 24px rgba(0, 0, 0, 0.7), 0 2px 6px rgba(0, 0, 0, 0.5)',
   'glow': 'none',
 
   /* shape */
@@ -113,11 +113,11 @@ const tokens = {
   'display-ls': '-0.03em',
   'display-tt': 'none',
   'label-tt': 'uppercase',
-  'label-ls': '0.14em',
-  'label-fs': '9px',
+  'label-ls': '0.1em',
+  'label-fs': '10px',
   'label-weight': '500',
   'title-weight': '600',
-  'body-size': '13.5px',
+  'body-size': '14px',
   'body-lh': '1.5',
 
   /* the four dashboard tiles */
@@ -127,7 +127,7 @@ const tokens = {
   'tile-4': 'var(--card-bg)',
 
   /* density */
-  'main-pad': '26px 30px 44px',
+  'main-pad': '24px 28px 40px',
   'rail-w': '78px',
   'row-pad': '9px 10px',
   'row-gap': '6px',

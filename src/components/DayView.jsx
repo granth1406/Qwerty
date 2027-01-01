@@ -3,6 +3,7 @@ import Icon from './Icon.jsx'
 import { Check, EmptyState, TaskRow } from './TaskItem.jsx'
 import { dayStats, isOverdue, sortTasks, upcoming } from '../lib/model.mjs'
 import { dayLabel, fmtTime, fromKey, greeting, isoWeek, monthName, pad, relUntil, todayKey, weekdayLong } from '../lib/dates.mjs'
+import { examRangeOn } from '../lib/exams.mjs'
 
 export default function DayView({
   dateKey,
@@ -20,6 +21,7 @@ export default function DayView({
   onRemoveRoutine,
   onFocus,
   onStudy,
+  targetExam = null,
   selectedId
 }) {
   const clock = settings.clock
@@ -29,6 +31,11 @@ export default function DayView({
   const dayTasks = tasks.filter((t) => t.date === dateKey)
   const timed = sortTasks(dayTasks.filter((t) => t.time))
   const anytime = sortTasks(dayTasks.filter((t) => !t.time))
+  const period = examRangeOn(targetExam, dateKey)
+  const examTasks = dayTasks.filter((t) => t.kind === 'exam')
+  const subjectExams = (subjects || []).filter(
+    (s) => s.exam === dateKey && !examTasks.some((t) => String(t.subject || '').toLowerCase() === String(s.name || '').toLowerCase())
+  )
   const next = upcoming(tasks, now)
   const overdue = isToday ? sortTasks(tasks.filter((t) => isOverdue(t, now))).slice(0, 3) : []
   const [newStep, setNewStep] = useState('')
@@ -94,6 +101,34 @@ export default function DayView({
           </button>
         </div>
       </section>
+
+      {examTasks.length || subjectExams.length || period ? (
+        <section className="day-exams">
+          {period ? (
+            <div className="day-exam is-period">
+              <span className="day-exam-tag">exam period</span>
+              <span className="day-exam-name">{period.name}</span>
+              <span className="day-exam-time mono">
+                {period.total > 1 ? `day ${period.day} of ${period.total}` : 'today'}
+              </span>
+            </div>
+          ) : null}
+          {examTasks.map((t) => (
+            <button className="day-exam" key={t.id} onClick={() => onOpen(t)}>
+              <span className="day-exam-tag">exam</span>
+              <span className="day-exam-name">{t.title}</span>
+              <span className="day-exam-time mono">{t.time ? fmtTime(t.time, clock) : 'no time'}</span>
+            </button>
+          ))}
+          {subjectExams.map((s) => (
+            <div className="day-exam is-subject" key={s.id}>
+              <span className="day-exam-tag">exam</span>
+              <span className="day-exam-name">{s.name}</span>
+              <span className="day-exam-time mono">{s.examTime ? fmtTime(s.examTime, clock) : 'no time'}</span>
+            </div>
+          ))}
+        </section>
+      ) : null}
 
       <div className="day-body">
         <div className="day-main">
