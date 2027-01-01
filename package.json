@@ -1,7 +1,7 @@
 {
   "name": "qwerty",
   "productName": "Qwerty",
-  "version": "2.2.1",
+  "version": "3.0.0",
   "private": true,
   "description": "Qwerty - a keyboard-first personal scheduler that lives on your desktop. Local only.",
   "author": "Granth Gupta",

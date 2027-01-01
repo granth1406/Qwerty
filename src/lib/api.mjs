@@ -2,6 +2,7 @@
 // opened in a plain browser (useful for `npm run dev`).
 const bridge = typeof window !== 'undefined' ? window.qwerty : null
 const LS_KEY = 'qwerty:data:v1'
+const APP_VERSION = typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : '3.0.0'
 
 export const hasBridge = Boolean(bridge)
 
@@ -41,7 +42,7 @@ export async function notify(payload) {
 
 export async function appInfo() {
   if (bridge) return bridge.info()
-  return { version: 'dev', dataPath: 'browser localStorage', platform: 'web', notifications: false, ocr: false }
+  return { version: APP_VERSION, dataPath: 'browser localStorage', platform: 'web', notifications: false, ocr: false }
 }
 
 // Scanning a scorecard needs the desktop app: the OCR engine and its model are

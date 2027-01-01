@@ -1,6 +1,6 @@
 import React from 'react'
 import Icon from './Icon.jsx'
-import { DEGREES, EXAM_TYPES, SCHOOL_CLASSES, SEMESTERS } from '../lib/academics.mjs'
+import { DEGREES, EXAM_TYPES, SEMESTERS } from '../lib/academics.mjs'
 
 export default function Settings({
   state,
@@ -17,7 +17,6 @@ export default function Settings({
   const s = state.settings
   const p = state.profile
   const exam = state.targetExam
-  const isSchool = p.level === 'school'
 
   return (
     <div className="popover-wrap">
@@ -34,70 +33,44 @@ export default function Settings({
           <div className="popover-note">
             <div className="popover-k">Setup skipped</div>
             <div className="popover-v">
-              Qwerty started on defaults: {isSchool
-                ? `school, class ${p.schoolClass || '-'}, ${p.targetValue || '-'}% target`
-                : `${p.degree || 'degree not set'}, semester ${p.semester}, CGPA target ${p.targetValue ? p.targetValue.toFixed(2) : '-'}`}.
-              Change any of it below, or run setup again at the bottom.
+              Qwerty started on defaults: {p.degree || 'degree not set'}, semester {p.semester}, CGPA target{' '}
+              {p.targetValue ? p.targetValue.toFixed(2) : '-'}. Change any of it below, or run setup again at the bottom.
             </div>
           </div>
         ) : null}
 
-        <div className="popover-group">Who this is for</div>
+        <div className="popover-group">Your course</div>
         <label className="field">
           <span>Name</span>
           <input value={p.name} onChange={(e) => onProfile({ name: e.target.value })} placeholder="What should Qwerty call you?" />
         </label>
-        <label className="field">
-          <span>School or college</span>
-          <select value={p.level} onChange={(e) => onProfile({ level: e.target.value, semester: e.target.value === 'school' ? 1 : p.semester })}>
-            <option value="">Not set</option>
-            <option value="school">School</option>
-            <option value="college">College</option>
-          </select>
-        </label>
-
-        {isSchool ? (
-          <div className="field-row">
-            <label className="field">
-              <span>Class</span>
-              <select value={p.schoolClass} onChange={(e) => onProfile({ schoolClass: e.target.value })}>
-                {SCHOOL_CLASSES.map((c) => <option key={c} value={c}>{c}</option>)}
-              </select>
-            </label>
-            <label className="field">
-              <span>Board</span>
-              <input value={p.board} onChange={(e) => onProfile({ board: e.target.value })} />
-            </label>
-          </div>
-        ) : (
-          <>
-            <label className="field">
-              <span>Degree</span>
-              <input value={p.degree} onChange={(e) => onProfile({ degree: e.target.value })} list="settings-degrees" />
-              <datalist id="settings-degrees">
-                {DEGREES.map((d) => <option key={d} value={d} />)}
-              </datalist>
-            </label>
-            <label className="field">
-              <span>Semester</span>
-              <select value={String(p.semester)} onChange={(e) => onProfile({ semester: Number(e.target.value) })}>
-                {SEMESTERS.map((n) => <option key={n} value={n}>Semester {n}</option>)}
-              </select>
-            </label>
-          </>
-        )}
+        <div className="field-row">
+          <label className="field">
+            <span>Degree</span>
+            <input value={p.degree} onChange={(e) => onProfile({ degree: e.target.value })} list="settings-degrees" />
+            <datalist id="settings-degrees">
+              {DEGREES.map((d) => <option key={d} value={d} />)}
+            </datalist>
+          </label>
+          <label className="field">
+            <span>Semester</span>
+            <select value={String(p.semester)} onChange={(e) => onProfile({ semester: Number(e.target.value), level: 'college' })}>
+              {SEMESTERS.map((n) => <option key={n} value={n}>Semester {n}</option>)}
+            </select>
+          </label>
+        </div>
 
         <div className="popover-group">Target</div>
         <div className="field-row">
           <label className="field">
-            <span>{isSchool ? 'Percentage' : 'CGPA'}</span>
+            <span>CGPA</span>
             <input
               type="number"
-              step={isSchool ? '1' : '0.05'}
+              step="0.05"
               min="0"
-              max={isSchool ? 100 : 10}
+              max="10"
               value={p.targetValue}
-              onChange={(e) => onProfile({ targetValue: Number(e.target.value), targetKind: isSchool ? 'percentage' : 'cgpa' })}
+              onChange={(e) => onProfile({ targetValue: Number(e.target.value), targetKind: 'cgpa' })}
             />
           </label>
           <label className="field">
@@ -194,12 +167,12 @@ export default function Settings({
         <div className="popover-row">
           <div>
             <div className="popover-k">Setup</div>
-            <div className="popover-v">Change level, course, exam or results again</div>
+            <div className="popover-v">Change course, semester, target or subjects again</div>
           </div>
           <button className="ghost-btn sm" onClick={onRunSetup}>Run again</button>
         </div>
 
-        <div className="popover-foot">Offline. No account, no sync. Everything lives in that one file.</div>
+        <div className="popover-foot">Qwerty {info && info.version ? info.version : '3.0.0'} · Offline. No account, no sync. Everything lives in that one file.</div>
       </div>
     </div>
   )

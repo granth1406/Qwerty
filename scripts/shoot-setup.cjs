@@ -1,4 +1,6 @@
 'use strict'
+// Screenshots of the three first-run steps at 1200 wide.
+// Usage: npm run build && electron scripts/shoot-setup.cjs
 const { app, BrowserWindow } = require('electron')
 const { createStore } = require('../electron/store.cjs')
 const { registerIpc } = require('../electron/ipc.cjs')
@@ -14,23 +16,28 @@ app.whenReady().then(async () => {
   const w = new BrowserWindow({ width: 1200, height: 900, show: true, frame: false, backgroundColor: '#FBFAF8', webPreferences: { preload: path.join(__dirname, '..', 'electron', 'preload.cjs'), contextIsolation: true, sandbox: false } })
   await w.loadFile(path.join(__dirname, '..', 'dist', 'index.html'))
   await wait(1500)
-  await shot(w, 'setup-step1-1200.png')
   const run = (js) => w.webContents.executeJavaScript(js).catch((e) => console.log('ERR', String(e).slice(0, 120)))
-  const next = () => run(`(() => { const b = [...document.querySelectorAll('.setup-foot .primary-btn')][0]; if (b) b.click(); return true })()`)
-  await run(`(() => { const b = [...document.querySelectorAll('.setup-opt')].find(x => /College/i.test(x.textContent)); if (b) b.click(); return true })()`)
-  await next(); await wait(450)
-  await shot(w, 'setup-step2-1200.png')
-  await run(`(() => {
-    const input = document.querySelector('.setup-fields input')
-    if (!input) return false
-    const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set
-    setter.call(input, 'B.E. CSE')
-    input.dispatchEvent(new Event('input', { bubbles: true }))
+  const next = () => run(`(() => { const b = document.querySelector('.setup-foot .primary-btn'); if (b) b.click(); return true })()`)
+  const pick = (txt) => run(`(() => { const b = [...document.querySelectorAll('.pick')].find((x) => x.textContent.trim() === '${txt}'); if (b) b.click(); return true })()`)
+  const type = (sel, val) => run(`(() => {
+    const el = document.querySelector('${sel}')
+    if (!el) return false
+    const proto = el.tagName === 'TEXTAREA' ? window.HTMLTextAreaElement.prototype : window.HTMLInputElement.prototype
+    Object.getOwnPropertyDescriptor(proto, 'value').set.call(el, ${JSON.stringify(val)})
+    el.dispatchEvent(new Event('input', { bubbles: true }))
     return true
   })()`)
+
+  await shot(w, 'setup-1-course-1200.png')
+  await pick('B.E. CSE'); await pick('5'); await wait(300)
+  await shot(w, 'setup-1-course-picked-1200.png')
   await next(); await wait(400)
-  await shot(w, 'setup-step3-exam-1200.png')
+  await pick('9.0'); await wait(300)
+  await shot(w, 'setup-2-target-1200.png')
   await next(); await wait(400)
-  await shot(w, 'setup-step4-subjects-1200.png')
+  await type('.setup-bulk', 'DBMS 4\nOperating Systems 3\nComputer Networks 3\nEngineering Maths 4'); await wait(350)
+  await shot(w, 'setup-3-subjects-1200.png')
+  await next(); await wait(800)
+  await shot(w, 'setup-4-dashboard-1200.png')
   app.exit(0)
 })
