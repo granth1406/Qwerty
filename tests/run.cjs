@@ -352,6 +352,28 @@ function contrast(a, b) {
     assert.strictEqual(back.profile.semester, 7)
   })
 
+  /* Focus sessions: what a saved file means, and which day a session counts for. */
+  t('a saved session with no start time keeps its own day, not today', () => {
+    const today = model.todayKey ? model.todayKey() : null
+    const state = model.normalizeState({
+      sessions: [{ id: 'old', minutes: 45, endedAt: '2026-12-29T18:00:00' }]
+    })
+    const s = state.sessions[0]
+    assert.strictEqual(s.startedAt, s.endedAt, 'start falls back to the session end')
+    assert.ok(!s.startedAt.startsWith(new Date().toISOString().slice(0, 10)) || s.startedAt === '2026-12-29T18:00:00')
+    const totals = model.focusTotals(state.sessions, '2026-12-29')
+    assert.strictEqual(totals.today, 45, 'counted on the day it happened')
+    assert.strictEqual(model.focusTotals(state.sessions, new Date().toISOString().slice(0, 10)).today >= 0, true)
+  })
+
+  t('a session that runs past midnight counts on the day it started', () => {
+    const state = model.normalizeState({
+      sessions: [{ id: 'late', minutes: 40, startedAt: '2026-12-30T23:40:00', endedAt: '2026-12-31T00:20:00' }]
+    })
+    assert.strictEqual(model.focusTotals(state.sessions, '2026-12-30').today, 40)
+    assert.strictEqual(model.focusTotals(state.sessions, '2026-12-31').today, 0)
+  })
+
   await require('./scorecard.cjs')({ t, assert })
 
   console.log('')

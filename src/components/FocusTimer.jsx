@@ -6,7 +6,10 @@ const PRESETS = [15, 25, 50, 90]
 // Any length the person types, inside what the model will keep.
 const MIN_LEN = 5
 const MAX_LEN = 600
+// A session shorter than this is not worth a row in the log.
+const MIN_LOG_MS = 30 * 1000
 const clampLen = (n) => Math.max(MIN_LEN, Math.min(MAX_LEN, Math.round(Number(n) || MIN_LEN)))
+const nowMs = () => Date.now()
 
 export default function FocusTimer({ subjects, projects, settings, preset, onComplete, onSetLength, onClose }) {
   const startSubject = preset && !preset.project ? preset.name || '' : ''
@@ -14,34 +17,140 @@ export default function FocusTimer({ subjects, projects, settings, preset, onCom
   const startLen = clampLen(settings.focusMinutes || 25)
   const [minutes, setMinutes] = useState(startLen)
   const [draft, setDraft] = useState(String(startLen))
-  const [remaining, setRemaining] = useState(startLen * 60)
   const [running, setRunning] = useState(false)
+  // Milliseconds already banked from finished stretches of this session. The
+  // live stretch is measured against the wall clock, so a throttled or
+  // minimised window cannot make the session run slow.
+  const [spentMs, setSpentMs] = useState(0)
+  const [startedAt, setStartedAt] = useState(null)
+  const [tick, setTick] = useState(0)
   const [subject, setSubject] = useState(startSubject)
   const [project, setProject] = useState(startProject)
   const [done, setDone] = useState(false)
-  const firedRef = useRef(false)
+  const runFromRef = useRef(0)
+  const loggedRef = useRef(false)
   const inputRef = useRef(null)
 
-  useEffect(() => {
-    setRemaining(minutes * 60)
-    setRunning(false)
-    setDone(false)
-    firedRef.current = false
-  }, [minutes])
+  const totalMs = minutes * 60 * 1000
+  const liveMs = running ? spentMs + Math.max(0, nowMs() - runFromRef.current) : spentMs
+  const remaining = Math.max(0, Math.ceil((totalMs - liveMs) / 1000))
 
   useEffect(() => {
     if (!running) return
-    const id = setInterval(() => setRemaining((r) => (r <= 1 ? 0 : r - 1)), 1000)
+    const id = setInterval(() => setTick((t) => t + 1), 250)
     return () => clearInterval(id)
   }, [running])
 
+  /* One place that writes a session. The minutes are what was actually
+     studied, and the start time is the real one, so the day it lands on and
+     the totals in every view are right. */
+  const logSession = (elapsedMs, endMs) => {
+    const startIso = startedAt || new Date(endMs - elapsedMs).toISOString()
+    const mins = Math.max(1, Math.min(MAX_LEN, Math.round(elapsedMs / 60000)))
+    onComplete({
+      minutes: mins,
+      subject: subject || null,
+      project: project || null,
+      startedAt: startIso,
+      endedAt: new Date(endMs).toISOString(),
+      partial: elapsedMs < totalMs - 500
+    })
+  }
+
+  // The countdown reached zero on its own.
   useEffect(() => {
-    if (remaining !== 0 || firedRef.current) return
-    firedRef.current = true
+    if (!running || loggedRef.current) return
+    if (spentMs + Math.max(0, nowMs() - runFromRef.current) < totalMs) return
+    loggedRef.current = true
+    const end = nowMs()
+    setSpentMs(totalMs)
     setRunning(false)
     setDone(true)
-    onComplete({ minutes, subject: subject || null, project: project || null })
-  }, [remaining])
+    logSession(totalMs, end)
+  }, [tick, running, spentMs, totalMs])
+
+  /* Closing the session logs the time actually studied, whether the countdown
+     finished, was stopped, or the window was simply closed on it. */
+  const finish = () => {
+    if (!loggedRef.current) {
+      const elapsed = running ? spentMs + Math.max(0, nowMs() - runFromRef.current) : spentMs
+      if (elapsed >= MIN_LOG_MS) {
+        loggedRef.current = true
+        logSession(elapsed, nowMs())
+      }
+    }
+    onClose()
+  }
+
+  const start = () => {
+    if (!startedAt) setStartedAt(new Date().toISOString())
+    runFromRef.current = nowMs()
+    setRunning(true)
+  }
+  const pause = () => {
+    setSpentMs(spentMs + Math.max(0, nowMs() - runFromRef.current))
+    setRunning(false)
+  }
+  const toggle = () => (running ? pause() : start())
+  const reset = () => {
+    setSpentMs(0)
+    setStartedAt(null)
+    setRunning(false)
+    setDone(false)
+    loggedRef.current = false
+    setTick((t) => t + 1)
+  }
+
+  /* The floating widget reads the same session. Push it the timestamps rather
+     than a countdown, so it keeps its own clock. */
+  const pushRef = useRef(0)
+  useEffect(() => {
+    const api = typeof window !== 'undefined' && window.qwerty && window.qwerty.widget
+    if (!api || !api.push) return
+    const stamp = nowMs()
+    if (running && stamp - pushRef.current < 900) return
+    pushRef.current = stamp
+    api.push({
+      active: true,
+      running,
+      minutes,
+      remainingMs: Math.max(0, totalMs - liveMs),
+      asOf: stamp,
+      startedAt,
+      subject: subject || null,
+      project: project || null
+    })
+  }, [running, minutes, subject, project, startedAt, tick, done])
+
+  // Leaving the session closes the widget, whichever way it was left.
+  useEffect(() => {
+    const api = typeof window !== 'undefined' && window.qwerty && window.qwerty.widget
+    return () => {
+      if (api && api.push) api.push({ active: false })
+    }
+  }, [])
+
+  // The widget's two buttons arrive here, through the main process.
+  const actionsRef = useRef({ toggle, finish })
+  actionsRef.current = { toggle, finish }
+  useEffect(() => {
+    const api = typeof window !== 'undefined' && window.qwerty && window.qwerty.widget
+    if (!api || !api.onAction) return
+    return api.onAction((action) => {
+      if (action === 'toggle') actionsRef.current.toggle()
+      else if (action === 'stop') actionsRef.current.finish()
+    })
+  }, [])
+
+  // A length is chosen before the session starts; changing it starts over.
+  useEffect(() => {
+    setSpentMs(0)
+    setStartedAt(null)
+    setRunning(false)
+    setDone(false)
+    loggedRef.current = false
+    setTick((t) => t + 1)
+  }, [minutes])
 
   // The one place a length is chosen. Presets are a shortcut for a single
   // session; a typed length is also remembered as the default for next time.
@@ -82,16 +191,17 @@ export default function FocusTimer({ subjects, projects, settings, preset, onCom
   const c = 2 * Math.PI * r
   const ticks = Array.from({ length: 60 }, (_, i) => i)
   const isCustom = !PRESETS.includes(minutes)
+  const studied = Math.floor(liveMs / 60000)
 
   return (
-    <div className="overlay" onClick={onClose}>
+    <div className="overlay" onClick={finish}>
       <div className="focus-modal" onClick={(e) => e.stopPropagation()}>
         <div className="focus-head">
           <div>
             <div className="eyebrow">Focus session</div>
             <div className="focus-title">{done ? 'Session logged' : running ? 'In progress' : 'Ready when you are'}</div>
           </div>
-          <button className="icon-btn" onClick={onClose} aria-label="Close">
+          <button className="icon-btn" onClick={finish} aria-label={done ? 'Close' : 'Close and log the time studied'}>
             <Icon name="close" size={14} />
           </button>
         </div>
@@ -203,23 +313,17 @@ export default function FocusTimer({ subjects, projects, settings, preset, onCom
         </div>
 
         <div className="focus-actions">
-          <button className="primary-btn wide" onClick={() => setRunning((v) => !v)} disabled={done}>
+          <button className="primary-btn wide" onClick={toggle} disabled={done}>
             {running ? 'Pause' : remaining === minutes * 60 ? 'Start' : 'Resume'}
           </button>
-          <button
-            className="ghost-btn"
-            onClick={() => {
-              setRemaining(minutes * 60)
-              setRunning(false)
-              setDone(false)
-              firedRef.current = false
-            }}
-          >
+          <button className="ghost-btn" onClick={reset}>
             Reset
           </button>
         </div>
         <p className="focus-note">
-          Presets are a shortcut. Type any length and press Enter: it becomes your default, and Settings keeps it.
+          {running
+            ? `Closing logs the ${studied >= 1 ? studied + ' min' : 'time'} you have actually studied, not the length you picked. Leave the window and the timer follows you, top right, draggable.`
+            : 'Presets are a shortcut. Type any length and press Enter: it becomes your default, and Settings keeps it. Closing logs the time actually studied.'}
         </p>
       </div>
     </div>

@@ -10,6 +10,13 @@ export function fromKey(key) {
   return new Date(y, (m || 1) - 1, d || 1)
 }
 
+/* The day a session counts for: the day it started, so a session that runs
+   past midnight still lands on the day the work happened. */
+export function sessionDay(session) {
+  const iso = session && (session.startedAt || session.endedAt)
+  return String(iso || '').slice(0, 10)
+}
+
 export function todayKey(now = new Date()) {
   return toKey(now)
 }

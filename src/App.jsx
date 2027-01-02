@@ -380,21 +380,27 @@ export default function App() {
     setState((s) => (s ? { ...s, projects: s.projects.filter((p) => p !== name) } : s))
   }, [])
 
+  /* A finished or abandoned session. The timer hands over the real start time
+     and the minutes actually studied, so the day it lands on and the totals in
+     every view are the truth rather than the length that was picked. */
   const completeFocus = useCallback(
     (session) => {
-      const endedAt = new Date().toISOString()
+      const endedAt = session && session.endedAt ? String(session.endedAt) : new Date().toISOString()
+      const startedAt = session && session.startedAt ? String(session.startedAt) : endedAt
+      const minutes = Math.max(1, Math.min(600, Math.round(Number(session && session.minutes) || 0)))
       setState((s) => {
         if (!s) return s
         return {
           ...s,
-          sessions: [...s.sessions, { id: uid(), minutes: session.minutes, subject: session.subject, project: session.project, startedAt: endedAt, endedAt }].slice(-2000)
+          sessions: [...s.sessions, { id: uid(), minutes, subject: session.subject, project: session.project, startedAt, endedAt }].slice(-2000)
         }
       })
+      const what = `${minutes} min${session.subject ? ' · ' + session.subject : ''}${session.project ? ' · ' + session.project : ''}`
       notify({
-        title: 'Focus session done',
-        body: `${session.minutes} min${session.subject ? ' · ' + session.subject : ''}${session.project ? ' · ' + session.project : ''}. Logged.`
+        title: session && session.partial ? 'Focus session logged' : 'Focus session done',
+        body: `${what}. Logged.`
       })
-      setToast({ message: `${session.minutes} min logged${session.subject ? ' · ' + session.subject : ''}` })
+      setToast({ message: `${what} logged${session && session.partial ? ' · stopped early' : ''}` })
     },
     []
   )

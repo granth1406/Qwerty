@@ -4,10 +4,12 @@ const path = require('path')
 const { createStore } = require('./store.cjs')
 const { registerIpc } = require('./ipc.cjs')
 const { createOcr } = require('./ocr.cjs')
+const { createWidget } = require('./widget.cjs')
 
 const store = createStore(() => app.getPath('userData'))
 const ocr = createOcr({ app })
 let win = null
+const widget = createWidget({ getMainWindow: () => win })
 
 app.setName('Qwerty')
 if (process.platform === 'win32') app.setAppUserModelId('com.granth.qwerty')
@@ -51,6 +53,9 @@ function createWindow() {
       sandbox: true,
       spellcheck: true,
       webviewTag: false,
+      // A minimised window must keep its session clock honest, and the widget
+      // hands control back here the moment a button is pressed.
+      backgroundThrottling: false,
       // Pinch and Ctrl+wheel zoom are the usual reason a desktop window ends
       // up rendering at a fractional scale, which is what looks soft.
       zoomFactor: 1
@@ -80,6 +85,15 @@ function createWindow() {
   win.on('maximize', sendMax)
   win.on('unmaximize', sendMax)
 
+  // The focus widget lives only while the person is working somewhere else.
+  const syncWidget = () => widget.evaluate()
+  win.on('blur', syncWidget)
+  win.on('focus', syncWidget)
+  win.on('minimize', syncWidget)
+  win.on('restore', syncWidget)
+  win.on('hide', syncWidget)
+  win.on('show', syncWidget)
+
   // Local app: nothing should ever navigate away or open a window.
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
   win.webContents.on('will-navigate', (event, url) => {
@@ -88,6 +102,7 @@ function createWindow() {
 
   win.on('closed', () => {
     win = null
+    widget.destroy()
   })
 }
 
@@ -106,9 +121,10 @@ app.on('window-all-closed', () => {
 
 /* ---------------- IPC ---------------- */
 
-registerIpc({ store, getWindow: () => win, ocr })
+registerIpc({ store, getWindow: () => win, ocr, widget })
 
 app.on('will-quit', () => {
   // The OCR worker is a thread with a 15 MB model loaded; close it on the way out.
   ocr.stop()
+  widget.destroy()
 })

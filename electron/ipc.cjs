@@ -9,7 +9,7 @@ const MAX_BYTES = 8 * 1024 * 1024
 // `dialog` is injectable so the end-to-end harness can answer a file picker
 // without a human in front of it. The app itself always passes the real one.
 // `ocr` is optional: the tests that do not scan anything leave it out.
-function registerIpc({ store, getWindow, dialog: dialogOverride, ocr }) {
+function registerIpc({ store, getWindow, dialog: dialogOverride, ocr, widget }) {
   const dlg = dialogOverride || dialog
   const parent = () => getWindow() || null
 
@@ -22,6 +22,14 @@ function registerIpc({ store, getWindow, dialog: dialogOverride, ocr }) {
         if (sender) sender.send('ocr:progress', progress)
       })
     })
+  }
+
+  // The floating focus widget. The main window pushes the session's state; the
+  // widget sends its two buttons back. Both are one-way: nothing waits on a
+  // reply, so a closed or minimised window cannot stall the other one.
+  if (widget) {
+    ipcMain.on('widget:state', (_event, state) => widget.setState(state))
+    ipcMain.on('widget:action', (_event, action) => widget.relay(action))
   }
 
   ipcMain.handle('data:load', () => store.load())

@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react'
 import Icon from './Icon.jsx'
 import { focusTotals, sortTasks } from '../lib/model.mjs'
 import { streakDays, subjectColor } from '../lib/subjects.mjs'
-import { addDays, dayLabel, diffDays, fmtTime, fromKey, todayKey, weekDays, weekdayShort } from '../lib/dates.mjs'
+import { addDays, dayLabel, diffDays, fmtTime, fromKey, sessionDay, todayKey, weekDays, weekdayShort } from '../lib/dates.mjs'
 
 // A tint of a colour, so a block can carry its category without shouting.
 function tint(hex, alpha) {
@@ -60,7 +60,7 @@ export default function Dashboard({
   const week = useMemo(() => weekDays(today, state.settings.weekStart), [today, state.settings.weekStart])
   const activity = useMemo(() => {
     const minutesOn = (d) =>
-      (state.sessions || []).filter((s) => String(s.endedAt || '').slice(0, 10) === d).reduce((a, s) => a + (Number(s.minutes) || 0), 0)
+      (state.sessions || []).filter((s) => sessionDay(s) === d).reduce((a, s) => a + (Number(s.minutes) || 0), 0)
     /* every day of the week, weekends included */
     const days = week.map((d) => ({ day: d, minutes: minutesOn(d) }))
     const total = days.reduce((a, d) => a + d.minutes, 0)
@@ -73,7 +73,7 @@ export default function Dashboard({
     const since = addDays(today, -6)
     const map = new Map()
     for (const s of state.sessions || []) {
-      const day = String(s.endedAt || '').slice(0, 10)
+      const day = sessionDay(s)
       if (day < since) continue
       const key = s.subject || s.project || 'Unassigned'
       map.set(key, (map.get(key) || 0) + (Number(s.minutes) || 0))

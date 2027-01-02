@@ -1,4 +1,4 @@
-import { addDays, addMonths, fromKey, toKey, weekdayIndex } from './dates.mjs'
+import { addDays, addMonths, fromKey, sessionDay, toKey, weekdayIndex } from './dates.mjs'
 import { normalizeSubjects } from './subjects.mjs'
 import { defaultProfile, normalizeCurriculum, normalizeProfile, normalizeResults, normalizeTargetExam } from './academics.mjs'
 
@@ -139,14 +139,19 @@ function normalizeSession(raw) {
   if (!raw || typeof raw !== 'object') return null
   const minutes = Math.round(Number(raw.minutes))
   if (!Number.isFinite(minutes) || minutes <= 0) return null
+  // Older files kept no real start time: it was stamped equal to the end. Fall
+  // back to the session's own end, never to now, so opening a file cannot move
+  // a session into today and rewrite the totals.
+  const endedAt = raw.endedAt || raw.startedAt || nowIso()
+  const startedAt = raw.startedAt || endedAt
   return {
     id: typeof raw.id === 'string' && raw.id ? raw.id : uid(),
     subject: raw.subject ? String(raw.subject).slice(0, 40) : null,
     project: raw.project ? String(raw.project).slice(0, 40) : null,
     taskId: raw.taskId || null,
     minutes: Math.min(600, minutes),
-    startedAt: raw.startedAt || nowIso(),
-    endedAt: raw.endedAt || nowIso()
+    startedAt,
+    endedAt
   }
 }
 
@@ -211,7 +216,7 @@ export function focusTotals(sessions, todayK) {
   const bySubject = {}
   const byProject = {}
   for (const s of sessions) {
-    const day = String(s.endedAt || '').slice(0, 10)
+    const day = sessionDay(s)
     if (day === todayK) today += s.minutes
     if (day >= weekStart && day <= todayK) {
       week += s.minutes

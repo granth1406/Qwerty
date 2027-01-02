@@ -19,6 +19,20 @@ contextBridge.exposeInMainWorld('qwerty', {
       return () => ipcRenderer.removeListener('ocr:progress', handler)
     }
   },
+  widget: {
+    push: (state) => ipcRenderer.send('widget:state', state),
+    action: (name) => ipcRenderer.send('widget:action', name),
+    onState: (cb) => {
+      const handler = (_e, state) => cb(state)
+      ipcRenderer.on('widget:state', handler)
+      return () => ipcRenderer.removeListener('widget:state', handler)
+    },
+    onAction: (cb) => {
+      const handler = (_e, action) => cb(action)
+      ipcRenderer.on('widget:action', handler)
+      return () => ipcRenderer.removeListener('widget:action', handler)
+    }
+  },
   win: {
     minimize: () => ipcRenderer.invoke('win:minimize'),
     toggleMax: () => ipcRenderer.invoke('win:maximize'),

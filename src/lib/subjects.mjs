@@ -4,6 +4,8 @@
 // Everything here is a helper for data the person entered themselves. The one
 // constant is the grade scale, which is a neutral default they can live with.
 
+import { sessionDay } from './dates.mjs'
+
 export const GRADE_SCALE = 'O=10 · A+=9 · A=8 · B+=7 · B=6'
 
 // Subject colours are identity, not decoration: a fixed palette, chosen by a
@@ -115,7 +117,7 @@ export function streakDays(tasks, sessions, todayKey) {
     if (t.done && t.doneAt) active.add(String(t.doneAt).slice(0, 10))
     if (t.done) active.add(t.date)
   }
-  for (const s of sessions) if (s.endedAt) active.add(String(s.endedAt).slice(0, 10))
+  for (const s of sessions) if (s && (s.startedAt || s.endedAt)) active.add(sessionDay(s))
   let streak = 0
   let cursor = todayKey
   if (!active.has(cursor)) {

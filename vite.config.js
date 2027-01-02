@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
@@ -17,6 +18,10 @@ export default defineConfig({
     target: 'chrome128',
     assetsInlineLimit: 0,
     chunkSizeWarningLimit: 4000,
-    rollupOptions: { output: { manualChunks: undefined } }
+    // Two windows: the app, and the floating focus widget it opens.
+    rollupOptions: {
+      input: { main: resolve(__dirname, 'index.html'), widget: resolve(__dirname, 'widget.html') },
+      output: { manualChunks: undefined }
+    }
   }
 })

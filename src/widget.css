@@ -1,0 +1,172 @@
+/* The floating focus widget. One small card, nothing else: the window itself is
+   transparent and frameless, so the card is the whole window. */
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: transparent;
+  overflow: hidden;
+  font-family: var(--font-sans);
+  color: var(--ink);
+  user-select: none;
+  cursor: default;
+}
+
+#root {
+  height: 100%;
+}
+
+.wf-idle {
+  height: 100%;
+}
+
+.wf-card {
+  position: relative;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 9px 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  border-radius: 14px;
+  background: var(--card-bg);
+  border: var(--rule) solid var(--line-2);
+  box-shadow: var(--shadow-pop);
+  overflow: hidden;
+  /* the whole card is the drag handle */
+  -webkit-app-region: drag;
+}
+
+.wf-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  height: 16px;
+}
+
+.wf-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 2px;
+  flex: none;
+  background: var(--line-3);
+}
+
+.wf-dot.is-live {
+  background: var(--accent);
+  box-shadow: 0 0 8px var(--accent-glow);
+}
+
+.wf-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--ink-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.wf-mini {
+  -webkit-app-region: no-drag;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  display: grid;
+  place-items: center;
+  border-radius: 5px;
+  color: var(--ink-3);
+  background: transparent;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+.wf-mini:hover {
+  color: var(--ink-0);
+  background: var(--hover);
+}
+
+.wf-bottom {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  min-width: 0;
+}
+
+.wf-clock {
+  font-size: 26px;
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+  color: var(--ink-0);
+  font-variant-numeric: tabular-nums;
+}
+
+.wf-clock.is-paused {
+  color: var(--ink-3);
+}
+
+.wf-note {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-4);
+  flex: 1 1 auto;
+}
+
+.wf-actions {
+  -webkit-app-region: no-drag;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  align-self: center;
+}
+
+.wf-btn {
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  border-radius: 7px;
+  color: var(--ink-2);
+  background: var(--panel-2);
+  border: var(--rule) solid var(--line-2);
+  padding: 0;
+  cursor: pointer;
+  transition: background 0.12s, color 0.12s, border-color 0.12s;
+}
+
+.wf-btn:hover {
+  background: var(--panel-3);
+  border-color: var(--line-3);
+  color: var(--ink-0);
+}
+
+.wf-btn.is-stop:hover {
+  color: var(--warn);
+  border-color: var(--warn-line);
+  background: var(--warn-dim);
+}
+
+.wf-progress {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 6px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--panel-2);
+  overflow: hidden;
+}
+
+.wf-progress i {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--accent);
+  transition: width 0.4s linear;
+}
