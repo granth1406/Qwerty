@@ -30,6 +30,7 @@ function registerIpc({ store, getWindow, dialog: dialogOverride, ocr, widget }) 
   if (widget) {
     ipcMain.on('widget:state', (_event, state) => widget.setState(state))
     ipcMain.on('widget:action', (_event, action) => widget.relay(action))
+    ipcMain.on('widget:pos-set', (_event, pos) => widget.setSavedPos(pos))
   }
 
   ipcMain.handle('data:load', () => store.load())

@@ -128,7 +128,9 @@ export function defaultState() {
       clock: '12',
       weekStart: 1,
       focusMinutes: 25,
-      seenKeys: false
+      seenKeys: false,
+      // Where the floating focus widget was last dragged. Null means top right.
+      widgetPos: null
     },
     fired: [],
     createdAt: nowIso()
@@ -164,6 +166,13 @@ export function normalizeState(raw) {
   if (!['12', '24'].includes(String(settings.clock))) settings.clock = '12'
   if (![0, 1].includes(Number(settings.weekStart))) settings.weekStart = 1
   if (!Number.isFinite(Number(settings.focusMinutes)) || Number(settings.focusMinutes) < 5) settings.focusMinutes = 25
+  // A dragged widget position is kept as it was given, or dropped to null so
+  // the widget falls back to its top-right spot.
+  const wp = settings.widgetPos
+  settings.widgetPos =
+    wp && typeof wp === 'object' && Number.isFinite(Number(wp.x)) && Number.isFinite(Number(wp.y))
+      ? { x: Math.round(Number(wp.x)), y: Math.round(Number(wp.y)) }
+      : null
   const fired = Array.isArray(raw.fired) ? raw.fired.filter((k) => typeof k === 'string').slice(-500) : []
   // v2 kept one flat subject list; it becomes the list for the semester it was written for.
   const legacy = Array.isArray(raw.subjects) ? normalizeSubjects(raw.subjects, []) : null

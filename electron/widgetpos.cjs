@@ -25,4 +25,20 @@ function widgetBounds({ workArea, width, height, topbar = TOPBAR, margin = MARGI
   return { x: Math.round(x), y: Math.round(y), width: w, height: h }
 }
 
-module.exports = { widgetBounds, TOPBAR, MARGIN }
+/* A point the person dragged the widget to, pulled back inside a work area.
+   Used both when saving a drag and when restoring one, so a monitor that is no
+   longer there cannot leave the widget off screen. */
+function clampPoint({ workArea, width, height, x, y, margin = 0 }) {
+  const area = workArea || { x: 0, y: 0, width: 1280, height: 800 }
+  const w = Math.max(MIN_W, Math.round(width))
+  const h = Math.max(MIN_H, Math.round(height))
+  const minX = area.x + margin
+  const minY = area.y + margin
+  const maxX = Math.max(minX, area.x + area.width - margin - w)
+  const maxY = Math.max(minY, area.y + area.height - margin - h)
+  const nx = Math.min(Math.max(Number(x) || 0, minX), maxX)
+  const ny = Math.min(Math.max(Number(y) || 0, minY), maxY)
+  return { x: Math.round(nx), y: Math.round(ny), width: w, height: h }
+}
+
+module.exports = { widgetBounds, clampPoint, TOPBAR, MARGIN }

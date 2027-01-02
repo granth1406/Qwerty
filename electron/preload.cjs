@@ -22,6 +22,12 @@ contextBridge.exposeInMainWorld('qwerty', {
   widget: {
     push: (state) => ipcRenderer.send('widget:state', state),
     action: (name) => ipcRenderer.send('widget:action', name),
+    setPos: (pos) => ipcRenderer.send('widget:pos-set', pos),
+    onPos: (cb) => {
+      const handler = (_e, pos) => cb(pos)
+      ipcRenderer.on('widget:pos', handler)
+      return () => ipcRenderer.removeListener('widget:pos', handler)
+    },
     onState: (cb) => {
       const handler = (_e, state) => cb(state)
       ipcRenderer.on('widget:state', handler)

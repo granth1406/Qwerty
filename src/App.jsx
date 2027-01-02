@@ -88,6 +88,27 @@ export default function App() {
     if (hasBridge && window.qwerty.setWindowBg) window.qwerty.setWindowBg(THEME.tokens['bg'])
   }, [])
 
+  /* ---------- the focus widget's corner ---------- */
+  // Where it was dragged to lives in settings, so it comes back there after a
+  // restart. The main process does the clamping; this only carries the number.
+  const posSentRef = useRef(false)
+  useEffect(() => {
+    if (!state || posSentRef.current) return
+    posSentRef.current = true
+    const api = window.qwerty && window.qwerty.widget
+    if (api && api.setPos) api.setPos(state.settings.widgetPos || null)
+  }, [state])
+
+  useEffect(() => {
+    const api = window.qwerty && window.qwerty.widget
+    if (!api || !api.onPos) return
+    return api.onPos((pos) => {
+      if (!pos || !Number.isFinite(Number(pos.x)) || !Number.isFinite(Number(pos.y))) return
+      const next = { x: Math.round(Number(pos.x)), y: Math.round(Number(pos.y)) }
+      setState((s) => (s ? { ...s, settings: { ...s.settings, widgetPos: next } } : s))
+    })
+  }, [])
+
   /* ---------- subjects ---------- */
   const subjects = state ? subjectsOf(state) : []
 

@@ -7,7 +7,7 @@
 // state into the widget and relays the widget's buttons back.
 const path = require('path')
 const { BrowserWindow, screen } = require('electron')
-const { widgetBounds } = require('./widgetpos.cjs')
+const { widgetBounds, clampPoint } = require('./widgetpos.cjs')
 
 const W = 236
 const H = 84
@@ -15,6 +15,12 @@ const H = 84
 function createWidget({ getMainWindow }) {
   let widget = null
   let state = null
+  // Where the person last dragged it. Held here for the session, and handed to
+  // the renderer so it survives a restart in the data file.
+  let savedPos = null
+  let moveTimer = null
+  let placing = false
+  let lastPlaced = null
 
   function send(payload) {
     if (!widget || widget.isDestroyed()) return
@@ -23,13 +29,60 @@ function createWidget({ getMainWindow }) {
     } catch (_err) {}
   }
 
-  function place() {
+  /* The saved point if there is one, pulled inside the work area it lands in;
+     the top-right default otherwise. Never off screen, never over the app's
+     own window buttons on a fresh start. */
+  function targetBounds() {
     const main = getMainWindow()
     const display =
       main && !main.isDestroyed() ? screen.getDisplayMatching(main.getBounds()) : screen.getPrimaryDisplay()
+    if (!savedPos) return widgetBounds({ workArea: display.workArea, width: W, height: H })
+    const near = screen.getDisplayMatching({ x: savedPos.x, y: savedPos.y, width: W, height: H })
+    return clampPoint({ workArea: near.workArea, width: W, height: H, x: savedPos.x, y: savedPos.y })
+  }
+
+  function place() {
+    const b = targetBounds()
+    lastPlaced = { x: b.x, y: b.y }
+    placing = true
     try {
-      widget.setBounds(widgetBounds({ workArea: display.workArea, width: W, height: H }))
+      widget.setBounds(b)
     } catch (_err) {}
+    placing = false
+  }
+
+  /* The position the renderer had saved, handed over once the data is loaded. */
+  function setSavedPos(pos) {
+    const ok = pos && typeof pos === 'object' && Number.isFinite(Number(pos.x)) && Number.isFinite(Number(pos.y))
+    savedPos = ok ? { x: Math.round(Number(pos.x)), y: Math.round(Number(pos.y)) } : null
+    if (savedPos && visible()) place()
+  }
+
+  /* A drag ends where the pointer leaves it. Save the clamped point, move the
+     window onto it if it was hanging off an edge, and tell the renderer so it
+     can write it into the data file. */
+  function rememberPosition() {
+    if (!widget || widget.isDestroyed() || placing) return
+    const b = widget.getBounds()
+    // A move we made ourselves is not a drag: leave the saved point alone.
+    if (lastPlaced && b.x === lastPlaced.x && b.y === lastPlaced.y) return
+    lastPlaced = null
+    const display = screen.getDisplayMatching(b)
+    const next = clampPoint({ workArea: display.workArea, width: W, height: H, x: b.x, y: b.y })
+    savedPos = { x: next.x, y: next.y }
+    if (b.x !== next.x || b.y !== next.y) {
+      placing = true
+      try {
+        widget.setBounds(next)
+      } catch (_err) {}
+      placing = false
+    }
+    const main = getMainWindow()
+    if (main && !main.isDestroyed()) {
+      try {
+        main.webContents.send('widget:pos', savedPos)
+      } catch (_err) {}
+    }
   }
 
   function ensure() {
@@ -73,6 +126,14 @@ function createWidget({ getMainWindow }) {
     })
     widget.webContents.on('did-finish-load', () => {
       if (state) send(state)
+    })
+    widget.on('moved', () => {
+      if (placing) return
+      if (moveTimer) clearTimeout(moveTimer)
+      moveTimer = setTimeout(() => {
+        moveTimer = null
+        rememberPosition()
+      }, 400)
     })
     widget.on('closed', () => {
       widget = null
@@ -138,7 +199,7 @@ function createWidget({ getMainWindow }) {
     widget = null
   }
 
-  return { setState, evaluate, relay, show, hide, destroy, isVisible: visible }
+  return { setState, setSavedPos, evaluate, relay, show, hide, destroy, isVisible: visible }
 }
 
 module.exports = { createWidget, WIDGET_W: W, WIDGET_H: H }

@@ -374,6 +374,40 @@ function contrast(a, b) {
     assert.strictEqual(model.focusTotals(state.sessions, '2026-12-31').today, 0)
   })
 
+  /* The floating widget: its default corner, and a dragged one that must stay on screen. */
+  t('the widget default corner stays clear of the window buttons', () => {
+    const { widgetBounds } = require('../electron/widgetpos.cjs')
+    for (const [w, h] of [[1920, 1040], [1366, 728], [1024, 728], [2560, 1400]]) {
+      const b = widgetBounds({ workArea: { x: 0, y: 0, width: w, height: h }, width: 236, height: 84 })
+      assert.strictEqual(b.y, 60, 'top edge 10px below the 50px title bar on ' + w + 'x' + h)
+      assert.ok(b.x + b.width <= w, 'inside the right edge on ' + w + 'x' + h)
+      assert.ok(b.x >= 0 && b.y >= 0)
+    }
+  })
+
+  t('a dragged widget position is clamped onto a smaller screen', () => {
+    const { clampPoint } = require('../electron/widgetpos.cjs')
+    const small = { x: 0, y: 0, width: 1024, height: 728 }
+    const b = clampPoint({ workArea: small, width: 236, height: 84, x: 1674, y: 60 })
+    assert.ok(b.x >= 0 && b.x + b.width <= small.width, 'x pulled inside: ' + b.x)
+    assert.strictEqual(b.y, 60, 'a y that still fits is left alone')
+    const gone = clampPoint({ workArea: small, width: 236, height: 84, x: 5000, y: 3000 })
+    assert.ok(gone.x + gone.width <= small.width && gone.y + gone.height <= small.height, 'off-screen point comes back')
+    const neg = clampPoint({ workArea: small, width: 236, height: 84, x: -400, y: -90 })
+    assert.deepStrictEqual([neg.x, neg.y], [0, 0])
+    const same = clampPoint({ workArea: small, width: 236, height: 84, x: 700, y: 400 })
+    assert.deepStrictEqual([same.x, same.y], [700, 400], 'a point already inside is untouched')
+  })
+
+  t('a dragged widget position survives a save and a reload', () => {
+    const state = model.normalizeState({ settings: { widgetPos: { x: 900.4, y: 120.6 } } })
+    assert.deepStrictEqual(state.settings.widgetPos, { x: 900, y: 121 })
+    const junk = model.normalizeState({ settings: { widgetPos: { x: 'nope' } } })
+    assert.strictEqual(junk.settings.widgetPos, null, 'a broken point falls back to top right')
+    const none = model.normalizeState({ settings: {} })
+    assert.strictEqual(none.settings.widgetPos, null)
+  })
+
   await require('./scorecard.cjs')({ t, assert })
 
   console.log('')
